@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>대몽(大夢) — 구운몽을 바탕으로 한 선택형 이야기</title>
+<style>
+:root{--gold:#e2c07a;--ink:#f3eee4;--sub:#aeb3c4;--panel:rgba(14,16,26,.86);--line:rgba(226,192,122,.45)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#07080d;color:var(--ink);font-family:"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo","Malgun Gothic",serif;overflow:hidden}
+#game{position:fixed;inset:0;overflow:hidden;user-select:none}
+#bg,#bgfx,#fx,#vign,#fade{position:absolute;inset:0}
+#bg{background-size:cover;background-position:center;transform:scale(1.04);animation:kb 28s ease-in-out infinite alternate;transition:opacity .8s,filter 1.2s}
+@keyframes kb{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.13) translate(-1.2%,-1%)}}
+#bgfx{background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0) 45%,rgba(0,0,0,.25));pointer-events:none}
+#vign{pointer-events:none;opacity:0;transition:opacity 1.5s;background:radial-gradient(ellipse at center,rgba(120,70,200,0) 45%,rgba(110,50,190,.55) 100%)}
+.dom1 #vign{opacity:.35}.dom2 #vign{opacity:.7;animation:pulse 4s ease-in-out infinite}.dom3 #vign{opacity:1;animation:pulse 2.4s ease-in-out infinite}
+.dom2 #bg{filter:saturate(1.1) hue-rotate(6deg)}.dom3 #bg{filter:saturate(1.2) hue-rotate(14deg) contrast(1.05);animation:kb 28s ease-in-out infinite alternate,glitch 7s steps(1) infinite}
+@keyframes pulse{50%{filter:brightness(1.5)}}
+@keyframes glitch{0%,92%,100%{transform:scale(1.08) translate(0,0)}93%{transform:scale(1.08) translate(6px,0)}94%{transform:scale(1.08) translate(-6px,2px)}95%{transform:scale(1.08) translate(0,0)}}
+#fx{pointer-events:none;overflow:hidden}
+#fx span{position:absolute;display:block;opacity:0}
+#fx .petal{top:-5%;width:10px;height:7px;border-radius:70% 0 70% 0;background:#ffc8d8;animation:fall linear infinite}
+#fx .leaf{top:-5%;width:11px;height:6px;border-radius:70% 0 70% 0;background:#b9d96a;animation:fall linear infinite}
+#fx .dust{top:-5%;width:4px;height:4px;border-radius:50%;background:#e9e3d6;animation:fall linear infinite}
+#fx .ember{bottom:-4%;width:4px;height:4px;border-radius:50%;background:#ffb04a;box-shadow:0 0 8px #ff8a2a;animation:rise linear infinite}
+#fx .fly{bottom:10%;width:5px;height:5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 10px #ffd35a;animation:drift ease-in-out infinite}
+@keyframes fall{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.9}100%{opacity:.7;transform:translate(60px,110vh) rotate(540deg)}}
+@keyframes rise{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(30px,-80vh)}}
+@keyframes drift{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:1;transform:translate(24px,-40px)}}
+#fade{background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:30}
+#fade.on{opacity:1}
+
+#hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:12;font-family:system-ui,"Apple SD Gothic Neo",sans-serif;font-size:13px;pointer-events:none}
+#hud.hide{display:none}
+#domtag{background:rgba(10,10,20,.6);border:1px solid var(--line);border-radius:14px;padding:4px 12px;color:var(--sub);pointer-events:none}
+#domtag b{color:var(--gold);font-weight:600;margin-left:4px}
+.dom2 #domtag b,.dom3 #domtag b{color:#c9a7ff}
+#menubtn{pointer-events:auto;background:rgba(10,10,20,.6);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:4px 14px;font-size:13px;cursor:pointer}
+
+#pw{position:absolute;right:2.5vw;bottom:19vh;height:54vh;aspect-ratio:4/5;z-index:5;opacity:0;transform:translateX(24px);transition:opacity .45s,transform .45s,filter .4s;pointer-events:none}
+#pw.on{opacity:1;transform:none}
+#pw.dim{filter:brightness(.62) saturate(.8)}
+#pw .card{position:absolute;inset:0;border-radius:14px;overflow:hidden;border:2px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#pw img{width:100%;height:100%;object-fit:cover;display:block}
+#pw .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.82));font-family:system-ui,"Apple SD Gothic Neo",sans-serif;font-size:12px;text-align:center}
+#pw .cap b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+#pw .cap i{font-style:normal;color:var(--gold)}
+#pw.glow .card{animation:glow 1.6s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 rgba(255,214,120,0)}30%{box-shadow:0 0 46px 10px rgba(255,214,120,.75)}100%{box-shadow:0 10px 40px rgba(0,0,0,.6)}}
+#spark{position:absolute;right:calc(2.5vw + 6px);bottom:calc(19vh + 54vh - 28px);z-index:6;font-size:22px;color:#ffe29a;opacity:0;pointer-events:none}
+#spark.on{animation:spk 1.5s ease-out}
+@keyframes spk{0%{opacity:0;transform:translateY(10px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translateY(-26px) scale(1.3)}}
+
+#tb{position:absolute;left:50%;bottom:2.2vh;transform:translateX(-50%);width:min(94vw,940px);min-height:21vh;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px 26px;cursor:pointer;box-shadow:0 8px 40px rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+#tb.hide{display:none}
+#nm{position:absolute;left:18px;top:-15px;background:#1a1c2a;border:1px solid var(--line);color:var(--gold);padding:2px 16px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:.06em}
+#nm:empty{display:none}
+#tx{font-size:clamp(15px,2.2vh,19px);line-height:1.95;white-space:pre-wrap;word-break:keep-all}
+#tx.status{font-family:system-ui,"Apple SD Gothic Neo",sans-serif;color:#cfe0ff;font-size:clamp(14px,2vh,17px);letter-spacing:.02em;text-shadow:0 0 12px rgba(120,160,255,.5)}
+#tx.thought{color:#c9ccda;font-style:italic}
+#nx{position:absolute;right:18px;bottom:8px;color:var(--gold);font-size:16px;animation:bob 1s ease-in-out infinite;opacity:0}
+#nx.on{opacity:1}
+@keyframes bob{50%{transform:translateY(4px)}}
+
+#choices{position:absolute;inset:0;z-index:14;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:0 4vw 14vh;background:rgba(5,6,12,.5)}
+#choices.on{display:flex}
+#choices .q{color:var(--sub);font-size:13px;font-family:system-ui,sans-serif;margin-bottom:4px;letter-spacing:.08em}
+.cb{width:min(92vw,720px);display:flex;gap:12px;align-items:center;text-align:left;font-family:inherit;font-size:clamp(15px,2.1vh,18px);line-height:1.6;color:var(--ink);background:rgba(18,20,34,.92);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s;animation:cin .4s both}
+.cb:hover,.cb:focus{border-color:var(--gold);background:rgba(34,30,22,.95);transform:translateX(4px);outline:none}
+.cb .chip{flex:none;font-family:system-ui,"Apple SD Gothic Neo",sans-serif;font-size:11px;color:#1a1408;background:var(--gold);border-radius:10px;padding:2px 9px;font-weight:700;letter-spacing:.04em}
+@keyframes cin{from{opacity:0;transform:translateY(10px)}}
+
+#chcard{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);pointer-events:none}
+#chcard.on{display:flex;animation:chin 2.2s both}
+#chcard .a{font-size:14px;color:var(--gold);letter-spacing:.4em;font-family:system-ui,sans-serif}
+#chcard .b{font-size:clamp(26px,5vh,44px);margin-top:10px;letter-spacing:.08em}
+@keyframes chin{0%{opacity:0}20%,75%{opacity:1}100%{opacity:0}}
+
+#cg{position:absolute;inset:0;z-index:25;display:none;background:#000;cursor:pointer}
+#cg.on{display:block;animation:cgin 1s both}
+@keyframes cgin{from{opacity:0}}
+#cg img{width:100%;height:100%;object-fit:cover;animation:cgz 14s ease-out both}
+@keyframes cgz{from{transform:scale(1.0)}to{transform:scale(1.08)}}
+#cg .shade{position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.78))}
+#cg .quote{position:absolute;left:6vw;right:6vw;bottom:11vh;text-align:center;font-size:clamp(20px,4.2vh,36px);line-height:1.6;text-shadow:0 2px 18px #000;opacity:0;animation:qin 1.6s .9s forwards}
+#cg .tag{position:absolute;left:0;right:0;bottom:5vh;text-align:center;font-family:system-ui,sans-serif;font-size:13px;color:var(--gold);opacity:0;animation:qin 1s 1.8s forwards;letter-spacing:.1em}
+#cg .bar{position:absolute;left:0;right:0;top:0;height:7vh;background:linear-gradient(rgba(0,0,0,.7),transparent)}
+@keyframes qin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+#ov{position:absolute;inset:0;z-index:40;display:none;background:rgba(6,7,12,.93);overflow:auto;-webkit-overflow-scrolling:touch}
+#ov.on{display:block}
+#ov .in{max-width:860px;margin:0 auto;padding:26px 18px 60px}
+#ov h2{margin:0 0 6px;font-size:22px;color:var(--gold);letter-spacing:.06em}
+#ov .sub{color:var(--sub);font-family:system-ui,sans-serif;font-size:13px;margin-bottom:18px}
+.tabs{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}
+.btn{font-family:inherit;font-size:15px;color:var(--ink);background:rgba(24,26,42,.95);border:1px solid var(--line);border-radius:10px;padding:10px 18px;cursor:pointer}
+.btn:hover,.btn:focus{border-color:var(--gold);outline:none}
+.btn.on{background:var(--gold);color:#1a1408;font-weight:700}
+.btn.big{padding:14px 26px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.gc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(20,22,36,.9)}
+.gc .im{aspect-ratio:16/9;background:#0b0c14;display:flex;align-items:center;justify-content:center;color:#444a60;font-size:34px;cursor:pointer}
+.gc .im img{width:100%;height:100%;object-fit:cover}
+.gc .t{padding:10px 12px;font-size:14px}
+.gc .t small{display:block;color:var(--sub);font-family:system-ui,sans-serif;font-size:12px;margin-top:2px}
+.rel{display:flex;gap:14px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:rgba(20,22,36,.9)}
+.rel img{width:84px;height:105px;object-fit:cover;border-radius:8px;flex:none;background:#0b0c14}
+.rel .d{font-family:system-ui,"Apple SD Gothic Neo",sans-serif;font-size:13px;color:var(--sub);line-height:1.7}
+.rel .d b{font-family:inherit;font-size:16px;color:var(--ink);font-family:"Noto Serif KR",serif}
+.rel .d i{font-style:normal;color:var(--gold)}
+.lg p{margin:0 0 10px;font-size:14px;line-height:1.7;color:#d8d5cc}
+.lg p b{color:var(--gold);margin-right:8px}
+.lg p.st{color:#a9c0ff;font-family:system-ui,sans-serif}
+.dex li{border-bottom:1px solid rgba(255,255,255,.08);padding:12px 0;list-style:none;font-size:14px;line-height:1.75}
+.dex b{color:var(--gold)}
+.dex{padding:0;margin:0}
+.card{margin:22px 0;background:rgba(24,26,40,.9);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.8;color:#dcd8cd}
+.card h3{margin:0 0 6px;color:var(--gold);font-size:15px}
+
+#title{position:absolute;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.35)}
+#title.on{display:flex}
+#title h1{font-size:clamp(40px,9vh,76px);margin:0;letter-spacing:.18em;font-weight:700;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+#title .s{margin:10px 0 30px;color:#e9e2d2;letter-spacing:.12em;text-shadow:0 2px 14px #000;font-size:clamp(13px,2vh,17px)}
+#title .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#title .f{position:absolute;bottom:14px;left:0;right:0;color:#c6c3ba;font-size:11px;font-family:system-ui,sans-serif;padding:0 14px;text-shadow:0 1px 8px #000}
+#end{position:absolute;inset:0;z-index:33;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(3,4,9,.82);padding:20px;overflow:auto}
+#end.on{display:flex;animation:cgin 1.4s both}
+#end .no{color:var(--gold);font-family:system-ui,sans-serif;letter-spacing:.3em;font-size:13px}
+#end h2{font-size:clamp(28px,6vh,48px);margin:10px 0 4px;letter-spacing:.08em}
+#end .ty{color:var(--sub);font-family:system-ui,sans-serif;font-size:13px;margin-bottom:20px}
+#end .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+#end .card{max-width:620px;text-align:left}
+#toast{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:50;background:rgba(30,26,14,.95);border:1px solid var(--gold);color:var(--gold);padding:8px 18px;border-radius:16px;font-family:system-ui,sans-serif;font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s}
+#toast.on{opacity:1}
+@media (max-aspect-ratio:1/1){
+ #pw{height:40vh;bottom:28vh;right:1.5vw}
+ #spark{bottom:calc(28vh + 40vh - 28px)}
+ #tb{min-height:25vh;padding:20px 16px 24px}
+}
+
+</style>
+</head>
+<body>
+<div id="game" class="dom0">
+ <div id="bg"></div><div id="bgfx"></div><div id="fx"></div><div id="vign"></div>
+ <div id="hud" class="hide"><div id="domtag"></div><button id="menubtn">☰ 메뉴</button></div>
+ <div id="pw"><div class="card"><img id="pimg" alt=""><div class="cap"><b id="pname"></b><i id="pmood"></i></div></div></div>
+ <div id="spark">✦</div>
+ <div id="tb" class="hide"><div id="nm"></div><div id="tx"></div><div id="nx">▾</div></div>
+ <div id="choices"></div>
+ <div id="chcard"></div>
+ <div id="cg"></div>
+ <div id="end"></div>
+ <div id="title">
+  <h1>大夢</h1>
+  <div class="s">구운몽을 바탕으로 한 창작 선택형 이야기</div>
+  <div class="row"><button class="btn big" id="tstart">이야기 시작</button><button class="btn big" id="tdex">도감</button><button class="btn big" id="thelp">안내</button></div>
+  <div class="f">이 작품은 김만중의 「구운몽」을 바탕으로 새로 쓴 창작물이며, 문장과 인물은 모두 새로 만든 것입니다. 이미지는 AI 이미지 생성 도구로 제작했습니다.</div>
+ </div>
+ <div id="ov"></div>
+ <div id="toast"></div>
+ <div id="fade"></div>
+</div>
+<script>
+"use strict";
+/* ===== 대몽(大夢) 코어: 상태·장면·선택 로직 (화면과 분리) ===== */
+var SC = {};
+function add(id, o){ o.id = id; SC[id] = o; }
+
+var KEYS = ["seo","wol","gyeong","yo"];
+var NAMES = {seo:"진서봉", wol:"계월", gyeong:"정경우", yo:"심요"};
+var SPEAK = {"서봉":"seo","계월":"wol","경우":"gyeong","심요":"yo"};
+
+var STILLS = [
+  {id:"seo_cg1", who:"seo", title:"모닥불 곁에서", sub:"2화 · 정석 밖의 한 줄"},
+  {id:"seo_cg2", who:"seo", title:"달빛 마루", sub:"9화 · 승상의 밤"},
+  {id:"wol_cg1", who:"wol", title:"지붕 위의 웃음", sub:"4화 · 지붕 위의 셋째 구절"},
+  {id:"gyeong_cg1", who:"gyeong", title:"제 뜻입니다", sub:"6화 · 재판"},
+  {id:"gyeong_cg2", who:"gyeong", title:"빛 속으로 내민 손", sub:"10화 · 인장을 내려놓는 손"},
+  {id:"yo_cg1", who:"yo", title:"따뜻한 새벽", sub:"8화 · 밥 먹으러 가도 돼요?"}
+];
+
+/* 해소 기준 (숨김 호감도) */
+var NEED = {wol:9, yo:8, seo:22, gyeong:13};
+var TIERS = {seo:[4,12,24], wol:[3,7,11], gyeong:[3,8,15], yo:[3,6,10]};
+
+function newState(){
+  return {sc:"p1", aff:{seo:0,wol:0,gyeong:0,yo:0}, flag:{}, dom:0, side:{seo:0,gyeong:0}, got:{}};
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function tier(k, v){
+  var t = TIERS[k]; return v>=t[2]?3 : v>=t[1]?2 : v>=t[0]?1 : 0;
+}
+
+/* 장면 진입: pre 실행 후 보여 줄 내용을 확정 */
+function enter(S, id){
+  var sc = SC[id];
+  if(!sc) throw new Error("no scene "+id);
+  S.sc = id;
+  if(typeof sc.dom === "number") S.dom = sc.dom;
+  if(sc.pre) sc.pre(S);
+  var lines = typeof sc.lines === "function" ? sc.lines(S) : (sc.lines||[]);
+  var ch = [];
+  (sc.choices||[]).forEach(function(c, i){
+    if(!c.if || c.if(S)) ch.push({i:i, t:c.t, tone:c.tone||""});
+  });
+  var still = null;
+  if(sc.still && S.aff[sc.still.who] >= sc.still.need){
+    still = sc.still;
+    S.got[sc.still.id] = 1;
+  }
+  return {id:id, ch:sc.ch, bg:sc.bg, fx:sc.fx, dom:S.dom, cast:sc.cast, lines:lines,
+          choices:ch, still:still, end:sc.end||null, next:sc.next||null, hasGo:!!sc.go};
+}
+
+/* 선택 적용: 숨김 값 갱신 + 반응 대사 + 다음 장면 */
+function choose(S, idx){
+  var sc = SC[S.sc], c = sc.choices[idx];
+  if(!c) throw new Error("bad choice "+S.sc+" "+idx);
+  var a = c.a || {};
+  for(var k in a) S.aff[k] += a[k];
+  if(c.f) S.flag[c.f] = 1;
+  if(c.side){
+    S.side[c.side] = (S.side[c.side]||0) + 1;
+  }
+  var r = typeof c.r === "function" ? c.r(S) : (c.r||[]);
+  var up = {};
+  for(var k2 in a) if(a[k2] > 0) up[k2] = 1;
+  var nx = c.to || sc.next || (sc.go ? sc.go(S) : null);
+  return {react:r, next:nx, up:up};
+}
+
+function advance(S){
+  var sc = SC[S.sc];
+  if(sc.go) return sc.go(S);
+  return sc.next;
+}
+
+/* 엔딩 결정 (10화 마지막) */
+function pickEnding(S){
+  if(S.flag.seal) return "E_bad";
+  var saved = KEYS.filter(function(k){ return S.flag["saved_"+k]; });
+  if(saved.length === 4) return "E_true";
+  if(saved.length === 0) return "E_alone";
+  var best = null;
+  saved.forEach(function(k){
+    var score = S.aff[k]*10 + (k==="seo"||k==="gyeong" ? S.side[k]||0 : 0);
+    if(!best || score > best.score) best = {k:k, score:score};
+  });
+  return "E_" + best.k;
+}
+
+var Core = {SC:SC, STILLS:STILLS, KEYS:KEYS, newState:newState, clone:clone,
+    enter:enter, choose:choose, advance:advance, pickEnding:pickEnding, NEED:NEED, tier:tier};
+if(typeof module !== "undefined"){ module.exports = Core; }
+
+/* ===== 메타: 엔딩·미련·원작 도감 ===== */
+var REN = {
+  seo:{cur:function(S){ return S.flag.seo_ren ? "양소유" : "???"; }},
+  wol:{cur:function(S){ return "인정받고 싶음"; }},
+  gyeong:{cur:function(S){ return S.flag.gyeong_join ? "일부 해소 — 이 꿈이 끝나는 것에 대한 두려움" : "내 뜻 없이 정해진 삶"; }},
+  yo:{cur:function(S){ return "자유롭고 싶었는데 오히려 갇힘"; }}
+};
+
+var ENDINGS = {
+  E_true:{no:1, title:"다시, 돌다리", type:"진엔딩", sum:"넷을 모두 데려오고, 인장을 내려놓았다.",
+    orig:"원작에서 양소유는 승상의 부귀영화를 다 누린 뒤 인생이 한바탕 꿈이었음을 깨닫고 성진으로 돌아옵니다. 이 이야기는 그 허무를 “다 가져도 꿈이네”라는 한마디와, 인장을 내려놓는 손으로 바꿨습니다."},
+  E_seo:{no:2, title:"빈 종이의 첫 줄", type:"인연 엔딩 · 진서봉", sum:"기억하는 단 한 사람, 서봉과 함께 돌아왔다.",
+    orig:"원작의 진채봉은 길 위에서 양소유와 시를 주고받으며 혼약하지만 난리로 헤어집니다. 이 이야기의 서봉이 쓰고 싶어 한 ‘시’는 그 첫 만남의 변용입니다."},
+  E_wol:{no:3, title:"낙제생 선배님", type:"인연 엔딩 · 계월", sum:"기억하는 단 한 사람, 계월과 함께 돌아왔다.",
+    orig:"원작의 계섬월은 낙양에서 시재를 겨루고 어울리며, 양소유의 뒤 인연을 이어 주는 인물입니다. 이 이야기의 계월도 먼저 길을 열어 줍니다."},
+  E_gyeong:{no:4, title:"내가 고른 길", type:"인연 엔딩 · 정경우", sum:"기억하는 단 한 사람, 경우와 함께 돌아왔다.",
+    orig:"정경우는 원작의 정경패와 이소화를 합친 인물입니다. 원작에서 두 사람은 장안에서 양소유와 혼인 문제로 얽힙니다. 이 이야기에서는 ‘정해진 혼담’을 경우가 스스로 고르는 길로 바꿨습니다."},
+  E_yo:{no:5, title:"밥 약속", type:"인연 엔딩 · 심요", sum:"기억하는 단 한 사람, 심요와 함께 돌아왔다.",
+    orig:"원작의 심요연은 출정 중에 양소유를 죽이러 온 자객이었다가 마음을 돌려 그를 따릅니다. 이 이야기의 심요도 검을 겨누었다가 밥 한 끼에 마음을 바꿉니다."},
+  E_alone:{no:6, title:"홀로 깬 아침", type:"아쉬운 엔딩", sum:"아무도 데려오지 못하고 혼자 깨어났다.",
+    orig:"원작의 성진은 꿈속의 모든 인연이 한바탕 꿈이었음을 알고 깨어납니다. 이 엔딩은 인연을 하나도 맺지 못한 채 깨어난, 쓸쓸한 가정입니다."},
+  E_bad:{no:7, title:"다 가진 꿈", type:"배드 엔딩", sum:"인장을 쥐고 꿈에 남았다.",
+    orig:"원작의 양소유도 오래도록 꿈속의 영화를 누리지만 결국 깨어납니다. 이 엔딩은 끝내 깨어나지 못한 가정입니다."}
+};
+
+var ORIG_INTRO = "김만중의 고전소설 「구운몽」을 바탕으로 새로 쓴 창작물입니다. 문장과 대사는 모두 새로 썼고, 인물 이름은 원작 인물을 변용한 가칭입니다. 원작은 부귀영화를 다 누리고도 결국 꿈이었다는 허무를 말합니다.";
+var ORIG_DEX = [
+  ["성진 / 양소유","원작의 주인공입니다. 연화봉 승려 성진이 꿈에서 양소유로 한 생을 삽니다. 이 이야기에서는 여성 수행자이고, 벌이 아니라 구조 임무로 꿈에 들어가며, 꿈속 이름 소유를 잊지 않으려 애씁니다."],
+  ["진서봉","원작의 진채봉에 해당합니다. 원작에서는 길 위에서 시를 주고받고 혼약했다가 난리로 헤어집니다."],
+  ["계월","원작의 계섬월에 해당합니다. 원작에서는 낙양에서 시재를 겨루며 어울리고, 뒤의 인연을 이어 주는 인물입니다."],
+  ["정경우","원작의 정경패와 이소화를 합친 인물입니다. 원작에서는 장안에서 혼인 문제로 얽힙니다."],
+  ["심요","원작의 심요연에 해당합니다. 원작에서는 출정 중에 만나는 자객입니다."],
+  ["육관","원작의 육관대사에 해당합니다. 성진의 스승으로, 꿈에서 깨어나게 이끕니다."],
+  ["나오지 않는 인물","원작의 적경홍, 가춘운, 백능파는 이 이야기에 나오지 않습니다."]
+];
+
+/* ===== 프롤로그 · 1화 · 2화 ===== */
+add("p1", {ch:"프롤로그. 돌다리 위의 다섯", bg:"prologue", dom:0, lines:[
+ "성진은 연화원에서 가장 오래 남은 견습이었다.",
+ "남들은 만년 견습이라고 불렀다. 성진은 그 말이 별로 싫지 않았다. 어쨌든 만년 동안 안 쫓겨났다는 뜻이니까.",
+ "이번 기수 대몽 응시 명단에 성진의 이름은 없었다. 낙제가 쌓여 자격이 깎인 탓이었다.",
+ "성진은 꿈에서 번번이 일찍 깼다. 꿈인 줄 알아서였다. 몰입이 안 되니 한 생을 못 채웠고, 한 생을 못 채우니 낙제였다.",
+ "그래서 지금은 물동이를 들고 돌다리 한가운데 서 있었다. 구름이 발밑으로 흘렀다. 연화원은 구름 위에 떠 있는 산문이다.",
+ "속|떨어지면 끝인 줄 알았는데. 떨어질 자리도 없네.",
+ "계월|저기, 비켜주시겠어요? 이 다리, 한 사람 지나가기도 좁은데.",
+ "이번 기수 차석. 입이 삐딱하기로 유명하고, 성진과는 말 한 번 섞은 적 없는 사람이었다.",
+ "성진|돌아가시면 되지 않을까요.",
+ "계월|제가요? 왜요.",
+ "성진|제가 먼저 서 있었으니까요.",
+ "계월|아, 낙제생 선배님이셨구나."
+], choices:[
+ {t:"맞아요, 낙제생. 그래서요? 비켜 줄 생각은 없는데요.", tone:"농담", a:{wol:2},
+  r:["계월|…하. 배짱은 있네. 재밌어."]},
+ {t:"…그럼 제가 비켜 드릴게요.", tone:"다독임", a:{wol:0},
+  r:["계월|그래요. 처음부터 그러실 일이지.", "계월은 시시하다는 듯 고개를 돌렸다."]},
+ {t:"틀린 말은 아니네요. 그래도 지나가려면 말은 곱게 하세요.", tone:"단호", a:{wol:1},
+  r:["계월|…곱게, 라. 기억해 두죠."]}
+], next:"p2"});
+
+add("p2", {ch:"프롤로그. 돌다리 위의 다섯", bg:"prologue", lines:[
+ "선배님, 지나갈게요! 뒤에서 누가 뛰어왔다. 등에 검 한 자루를 멘 막내였다. 입산한 지 얼마 안 된 심요. 검술 하나로 연화원에 들어온 천재라고 했다.",
+ "심요|안녕하세요, 선배님!",
+ "선배라고 부르긴 하는데 이름도 모를 게 분명했다. 그렇게 좁은 다리 위에서 세 사람이 서로 길을 안 비켜 주는 우스운 그림이 됐다."
+], choices:[
+ {t:"안녕. 검이 무거워 보이네, 다리 조심해.", tone:"다독임", a:{yo:2},
+  r:["심요|아, 네! 감사합니다. 선배님은 다정하시네요.", "심요가 머쓱하게 웃었다."]},
+ {t:"어, 안녕.", tone:"침묵", a:{yo:1},
+  r:["심요|네, 넵! 그럼 먼저…", "심요가 꾸벅 고개를 숙이고 지나갔다."]},
+ {t:"다리에서 뛰면 위험해. 앞 좀 보고 다녀.", tone:"단호", a:{yo:0},
+  r:["심요|죄송합니다…!", "심요의 어깨가 움츠러들었다."]}
+], next:"p3"});
+
+add("p3", {ch:"프롤로그. 돌다리 위의 다섯", bg:"prologue", lines:[
+ "경우|뭐 하는 겁니까. 내일이 응시입니다. 쓸데없는 데 힘 빼지 마세요.",
+ "낮은 목소리가 끼어들었다. 정경우. 명문가 장로 후계. 가문끼리 성진과 약혼을 정해 둔 적이 있는 사람이었다. 문서 한 장뿐인 약혼이었다.",
+ "정경우는 성진을 쳐다보지도 않고 세 사람 사이를 지나갔다. 몸이 닿지도 않았는데 길이 열렸다.",
+ "그리고 다리 끝에 마지막 사람이 나타났다. 진서봉. 수석. 연화원의 모범. 늘 같은 시간에, 같은 걸음으로 걷는 사람이었다.",
+ "서봉|다들 여기 계셨네요. 내일 다들 잘 보세요.",
+ "모두에게 한 말이었다. 정석 같은 인사. 사람 좋은 웃음인데, 웃는 눈이 어디를 보는지는 알 수 없었다.",
+ "속|누가 누굴 걱정해. 나는 응시도 못 하는데.",
+ "물론 입 밖에는 안 냈다. 자존심이 있었다."
+], next:"p4"});
+
+add("p4", {ch:"프롤로그. 돌다리 위의 다섯", bg:"prologue", lines:[
+ "다음 날 아침, 성진은 대몽이 열리는 전각 앞마당을 쓸고 있었다. 종이 울릴 시각이 지났다. 종은 울리지 않았다.",
+ "회의장 문틈으로 목소리들이 쏟아져 나왔다.",
+ "장로|응시자 넷이 깨어나지 않습니다! 수석 진서봉, 차석 계월, 정경우, 심요. 이번 기수 최고 인재 전원입니다!",
+ "장로|꿈의 힘이 갑자기 치솟았습니다. 몰입이 깊은 사람일수록 꿈이 삼킵니다. 구조하러 들어간 제자도 같이 잠들어 버렸고요.",
+ "장로|몰입하는 사람은 못 들어갑니다. 들어가면 같이 갇힙니다. 그럼 들어갈 사람이 없다는 말 아닙니까.",
+ "침묵이 내려앉았다. 성진은 빗자루를 쥔 손에 힘을 줬다. 어제 다리 위에서 마주쳤던 얼굴들이 하나씩 스쳤다.",
+ "성진|제가 가보겠습니다.",
+ "빗자루를 든 낙제생이 회의장 한가운데 섰다. 꿈에서 일찍 깨는 게 제 특기라고, 꿈에 안 먹히는 사람이 들어가야 하는 거 아니냐고 말했다. 반박하는 사람은 없었다. 틀린 말이 아니었으니까.",
+ "육관|조건을 걸겠다. 넷을 모두 데려오면, 네 승급은 내가 책임진다."
+], choices:[
+ {t:"책임져 주시는 게 아니라, 당연히 받는 거죠.", tone:"단호", f:"p_proud",
+  r:["장로들이 혀를 찼다. 성진은 못 들은 척했다. 자존심은 굽히지 않았다. 굽힐 자리가 이미 없었으니까."]},
+ {t:"…꼭 넷 모두, 데리고 오겠습니다.", tone:"신뢰", f:"p_vow",
+  r:["육관이 아주 짧게 고개를 끄덕였다.", "육관|그 말을 잊지 마라."]}
+], next:"p5"});
+
+add("p5", {ch:"프롤로그. 돌다리 위의 다섯", bg:"prologue", lines:[
+ "대몽 전각으로 가기 전, 성진은 견습방에 들렀다. 짐이랄 것도 없었다. 낡은 이불, 닳은 빗자루 하나, 열 살에 맡겨질 때 들고 왔다는 작은 주머니. 주머니 안에는 이름이 적힌 나무패가 들어 있었다.",
+ "성진.",
+ "누가 지어 줬는지는 모른다. 맡기고 간 사람은 이름만 남기고 돌아오지 않았다. 울다가, 이름이라도 있어서 다행이라고 생각했던 열 살의 기억이 났다. 성진은 나무패를 소매 안쪽에 넣었다.",
+ "경우의 시종|도련님께서 이걸 전하라 하셨습니다. 쓸 말이 정해지면 쓰시라고요.",
+ "한 줄도 쓰여 있지 않은 흰 종이였다. 성진은 그것도 소매에 넣었다.",
+ "속|차갑게 굴더니, 이건 뭐야.",
+ "코웃음을 쳤는데, 입꼬리가 조금 올라가 있었다.",
+ "대몽 전각 바닥에는 다섯 개의 자리가 둥글게 놓여 있었다. 넷은 이미 사람이 누워 있었다. 숨은 쉬는데 아무도 움직이지 않았다. 자는 얼굴이 이상하게 다들 다른 사람 같았다.",
+ "육관|들어가면 네 이름은 성진이 아니다. 대몽 안에서 너는 양소유다. 그 안에서는 다들 너를 소유라고 부를 거다.",
+ "육관|오래 머물수록 소유로 사는 시간이 길어지고, 길어질수록 성진을 잊는다. 이름을 잊으면 못 돌아온다. 기억하지 말고, 계속 불러라. 틈날 때마다 속으로 성진이라고."
+], choices:[
+ {t:"…알겠습니다. 계속 부를게요.", tone:"신뢰", r:["육관|그래. 그거면 된다."]},
+ {t:"저는 늘 일찍 깼잖아요. 괜찮을 거예요.", tone:"농담", f:"p_cocky", r:["육관|그 괜찮음이 이번엔 독이 될 수 있다. 명심해라."]}
+], next:"p6"});
+
+add("p6", {ch:"프롤로그. 돌다리 위의 다섯", bg:"prologue", lines:[
+ "성진은 비어 있는 다섯 번째 자리에 누웠다. 천장에 구름 무늬가 그려져 있었다.",
+ "성진|성진.",
+ "작게 불러 보았다. 어쩐지 처음 해 보는 일 같았다. 눈을 감자 빗자루의 감촉이 손에서 천천히 멀어졌다.",
+ "【대몽에 입장합니다】",
+ "【입장자: 성진 → 양소유】",
+ "【꿈의 지배력: 낮음】",
+ "【갇힌 자: 4명】"
+], next:"c1a"});
+
+/* ---------------- 1화 ---------------- */
+add("c1a", {ch:"1화. 길 위의 서생", bg:"road", dom:0, pre:function(S){ S.flag.met_seo = 1; }, lines:[
+ "눈을 뜨자 하늘이 너무 파랬다. 구름 위가 아니었다. 발밑에는 흙길이 뻗어 있었고, 바람에는 풀냄새가 섞여 있었다.",
+ "소유|들어왔네.",
+ "꿈인 줄은 숨 쉬듯 알았다. 그건 늘 그랬다. 그런데 이번엔 풀냄새가 너무 진했다. 발바닥에 닿는 흙의 감촉이 너무 선명했다.",
+ "【양소유. 열여섯. 과거를 보러 장안으로 가는 길】",
+ "【꿈의 지배력: 낮음】　【갇힌 자: 4명 (위치 불명)】",
+ "속|상태창이 뜨네. 이거 내 거였구나. 이름을 잊지 마세요, 라고? 알아, 알아.",
+ "소유는 속으로 한 번 불렀다. 성진. 가슴 한구석이 가볍게 눌렸다. 불러야 유지되는 이름이라는 게 실감났다.",
+ "길을 따라 반 시진쯤 걸었을 때였다. 길 끝에 버드나무 한 그루가 서 있었다. 그 그늘 아래에 한 청년이 앉아 있었다.",
+ "단정한 옷, 단정한 자세, 단정한 얼굴. 손에는 붓이 들려 있는데, 무릎 위의 종이는 비어 있었다.",
+ "【진서봉. 꿈속 신분: 길 가는 서생】",
+ "【미련: ???】"
+], choices:[
+ {t:"종이가 비었네요. 뭘 쓰고 싶은지 모르는 얼굴이에요.", tone:"솔직", a:{seo:2},
+  r:["서봉|……맞습니다. 어떻게 아셨습니까.", "서봉이 놀란 얼굴로 소유를 올려다보았다."]},
+ {t:"좋은 날씨죠. 같이 그늘 좀 써도 될까요?", tone:"농담", a:{seo:1},
+  r:["서봉|아, 네. 그럼요. 앉으십시오.", "서봉이 자리를 조금 내주었다."]},
+ {t:"정석대로면 시제는 버드나무겠네요.", tone:"관찰", a:{seo:0},
+  r:["서봉|……예. 다들 이 시기엔 그렇게 씁니다.", "서봉의 웃음이 조금 단정해졌다."]}
+], next:"c1b"});
+
+add("c1b", {ch:"1화. 길 위의 서생", bg:"road", lines:[
+ "서봉|저는 진서봉입니다. 소유 님이라고 불러도 될까요.",
+ "소유|님은 좀 간지럽네요.",
+ "서봉|그럼 소유 씨.",
+ "소유|……그건 더 간지러운데요.",
+ "서봉이 짧게 웃었다. 정석처럼 만들어진 웃음이 아니라, 새어 나온 웃음이었다.",
+ "그때였다. 멀리서 말발굽 소리가 들렸다. 하나가 아니었다. 땅이 울렸다.",
+ "【경고: 전란 발생 임박】",
+ "소유의 눈이 가늘어졌다. 꿈의 흐름이 읽혔다. 이 길은 곧 병사들이 휩쓸고 지나갈 길이었다.",
+ "소유|일어나요. 지금 당장, 저쪽 숲으로.",
+ "서봉|처음 보는 분을 믿을 이유가 없습니다."
+], choices:[
+ {t:"저 믿어요? 이유는 이따 말할게요. 지금은 움직여요.", tone:"신뢰", a:{seo:2},
+  r:["서봉|……이상하게, 믿고 싶어집니다.", "서봉이 소유의 손을 마주 잡았다."]},
+ {t:"설명할 시간 없어요. 따라와요!", tone:"단호", a:{seo:1},
+  r:["서봉|아, 알겠습니다!"]},
+ {t:"(대답을 기다리지 않고 손목을 잡아끈다.)", tone:"침묵", a:{seo:1},
+  r:["서봉이 당황해서 따라 뛰었다."]}
+], next:"c1c"});
+
+add("c1c", {ch:"1화. 길 위의 서생", bg:"road", lines:[
+ "숲으로 뛰어든 직후 길 위로 병사들이 휩쓸고 지나갔다. 한 발만 늦었어도 그 자리였다. 나무 뒤에 쭈그려 앉아 숨을 죽였다. 서봉의 어깨가 소유의 어깨에 닿아 있었다.",
+ "서봉|저 혼자였으면 거기 앉아 있다가 끝났겠네요. ……이 난리가 끝날 때까지 같이 가도 될까요.",
+ "【서봉: 동행】　【꿈의 지배력: 낮음】",
+ "숲 가장자리에서 한숨 돌리는 동안, 서봉이 무릎 위에 손을 모았다. 빈 종이를 쥐던 손과 같은 모양이었다.",
+ "서봉|아버지가 제 책을 직접 골라 주셨습니다. 읽는 순서도, 외울 구절도, 시를 쓰는 날도 정해 주셨습니다. 저는 한 번도 틀린 적이 없습니다. 그래서 칭찬은 하지 않으셨습니다.",
+ "바람이 나뭇잎을 흔들었다. 소유는 위로하는 데 서툰 사람이었다."
+], choices:[
+ {t:"그럼 틀려 봐요. 누가 정해 준 순서 말고요.", tone:"솔직", a:{seo:2},
+  r:["서봉|……무서운 말씀을 하십니다.", "서봉이 눈을 깜빡이다가, 아주 작게 웃었다."]},
+ {t:"…그동안 많이 외로웠겠어요.", tone:"다독임", a:{seo:1},
+  r:["서봉|외롭다는 말을, 이제야 처음 들어 봅니다."]},
+ {t:"한 번도 안 틀렸다니 대단하네요.", tone:"농담", a:{seo:0},
+  r:["서봉|……대단한 게, 맞을까요.", "서봉의 웃음이 살짝 식었다."]}
+], next:"c1d"});
+
+add("c1d", {ch:"1화. 길 위의 서생", bg:"road", lines:[
+ "해가 저물기 전에 숲을 한 번 더 옮겨야 했다. 서봉이 앞장섰다. 지도를 외운 것처럼 막힘이 없었다.",
+ "서봉|이 길이 가장 안전합니다. 정석입니다.",
+ "그런데 소유의 눈에는 그 길 끝에 병사가 있다고 알려 주는 꿈의 흐름이 보였다.",
+ "소유|그 길 말고요. 정석이 항상 안전한 건 아니죠. 오늘은 제 말 한 번만 들어요.",
+ "서봉이 오래 망설이다가 고개를 끄덕였다. 정석을 버린 건 아니고, 한 번 미뤄 둔 얼굴이었다.",
+ "그날 밤 두 사람은 동굴 입구에서 불도 피우지 못한 채 앉아 있었다. 연화원의 별과는 달랐다. 구름이 없어서 더 많이 보였다.",
+ "서봉|소유 씨. 당신은 누구입니까. 길을 먼저 읽고, 위험을 먼저 알고, 사람을 먼저 구하는데, 자기 이야기는 하나도 안 합니다. 저를 구한 이유는 알고 싶습니다."
+], choices:[
+ {t:"빈 종이가 눈에 걸려서요. 쓰고 싶은 게 없다는 얼굴이 쓸쓸해 보였거든요.", tone:"솔직", a:{seo:2},
+  r:["서봉|……그 말은, 처음 듣습니다.", "별 하나가 흘렀다. 둘 다 소원을 빌지 않았다."]},
+ {t:"산 위에서 임무를 받고 왔어요. 사람들을 데리러요.", tone:"관찰", a:{seo:1},
+  r:["서봉|임무…… 그렇군요. 그래도 저를 먼저 구해 주셨습니다.", "서봉은 더 묻지 않았다."]},
+ {t:"비밀이에요.", tone:"침묵", a:{seo:0},
+  r:["서봉|……알겠습니다. 묻지 않겠습니다.", "서봉이 조용히 시선을 거뒀다."]}
+], next:"c2a"});
+
+/* ---------------- 2화 ---------------- */
+add("c2a", {ch:"2화. 정석 밖의 한 줄", bg:"road", dom:0, lines:[
+ "다음 날 아침, 사람들이 산길에 줄지어 있었다. 보따리를 진 노인, 아이를 업은 아낙, 소를 끌고 가는 농부. 난리를 피해 산으로 오르는 피난민이었다.",
+ "【꿈의 지배력: 낮음 → 조금씩 오르는 중】",
+ "속|하루에 이만큼씩 올라가네. 서둘러야 해.",
+ "그런데 서두를수록 서봉의 걸음이 자꾸 걸렸다. 그는 정석을 한 번 놓은 뒤로 오히려 더 신중해졌다. 모든 갈림길에서 소유의 눈치를 봤다."
+], choices:[
+ {t:"서봉 씨, 저를 너무 믿지 마요. 저도 틀릴 수 있어요.", tone:"솔직", a:{seo:2},
+  r:["서봉|그럼 틀리면 제가 말씀드리겠습니다.", "서봉이 진지한 얼굴로 대답했다. 소유는 웃어 버렸다."]},
+ {t:"걱정 마요. 믿어도 돼요.", tone:"신뢰", a:{seo:1},
+  r:["서봉|……예. 믿겠습니다."]},
+ {t:"눈치 보지 말고 빨리 가요. 시간이 없어요.", tone:"단호", a:{seo:0},
+  r:["서봉|아, 예. 죄송합니다."]}
+], next:"c2b"});
+
+add("c2b", {ch:"2화. 정석 밖의 한 줄", bg:"road", lines:[
+ "일이 터진 건 오후였다. 산 중턱의 비탈에서 아이 울음소리가 났다. 줄에서 떨어져 나온 아이 셋이 나무 아래에 웅크려 있었다. 어른들은 자기 짐에 정신이 팔려 돌아보지 않았다.",
+ "그리고 그 아래 길에서 말 탄 병사 둘이 올라오고 있었다.",
+ "【경고: 정찰병 2명 접근】",
+ "소유|서봉 씨, 정석대로 하면 지금 어떻게 해요?",
+ "서봉|……병사를 피해 길을 돌아서, 어른들과 합류합니다.",
+ "소유|그러면 아이들은요?",
+ "서봉이 입을 다물었다. 정석에는 아이들 이야기가 없었다."
+], choices:[
+ {t:"이 순간만은 서봉 씨 마음대로 해 봐요. 아이들을 어쩌고 싶어요?", tone:"신뢰", a:{seo:2},
+  r:["서봉|……지키고 싶습니다.", "소유|그럼 지켜요. 제가 막을게요."]},
+ {t:"아이들 데리고 위쪽 바위틈으로. 제가 시간을 끌게요.", tone:"단호", a:{seo:1},
+  r:["서봉|소유 씨 혼자서는 안 됩니다……. 하지만 알겠습니다."]},
+ {t:"(말없이 혼자 비탈 아래로 뛰어든다.)", tone:"침묵", a:{seo:0},
+  r:["서봉|소유 씨!", "서봉의 외침이 등 뒤로 멀어졌다."]}
+], next:"c2c"});
+
+add("c2c", {ch:"2화. 정석 밖의 한 줄", bg:"road", lines:[
+ "서봉은 아이 셋을 한꺼번에 안아 들고 바위틈으로 뛰었다. 정석에 없는 몸놀림이었다. 어색했지만 필사적이었다.",
+ "소유는 비탈 한가운데로 걸어 내려갔다. 병사의 외침과 함께 화살 하나가 날아왔다. 몸을 틀었지만 어깨를 스치고 지나갔다. 옷이 찢어지고 피가 배어 나왔다.",
+ "속|아파. 꿈인데도 아파.",
+ "【경고: 꿈의 지배력이 높아질수록 통증이 실제와 같아집니다】",
+ "속|그걸 이제 알려 주냐.",
+ "말 다리를 걸고, 창을 피해 말 등으로 뛰어올랐다. 병사 둘은 허무할 만큼 쉽게 나가떨어졌다. 숨을 몰아쉬며 돌아봤을 때, 바위틈에서 서봉이 달려 나오고 있었다.",
+ "서봉|소유 씨! 어깨, 어깨가…… 왜 혼자 갔습니까. 저한테 맡길 수는 없었습니까.",
+ "서봉의 손이 떨리고 있었다. 평소의 정석 같은 목소리가 아니었다. 갈라져 있었다."
+], choices:[
+ {t:"서봉 씨는 아이들을 지켰잖아요. 잘했어요. 정석에 없는 일이었는데.", tone:"다독임", a:{seo:2},
+  r:["서봉|……잘했다는 말은 처음 듣습니다.", "서봉의 눈이 아주 약하게 젖었다. 소유는 눈을 피했다. 이상하게 얼굴이 뜨거웠다."]},
+ {t:"걱정시켜서 미안해요. 다음엔 말하고 뛸게요.", tone:"신뢰", a:{seo:1},
+  r:["서봉|……약속하셨습니다."]},
+ {t:"별거 아니에요. 스친 거예요.", tone:"단호", a:{seo:0},
+  r:["서봉|스친 것이 아닙니다.", "서봉의 목소리가 낮게 잠겼다."]}
+], next:"c2d"});
+
+add("c2d", {ch:"2화. 정석 밖의 한 줄", bg:"road", lines:[
+ "바위틈에서 아이들이 고개를 내밀었다. 제일 작은 아이가 서봉의 다리를 껴안았다.",
+ "아이|형아 최고!",
+ "서봉은 팔을 들었다 내렸다 하다가, 결국 아이의 머리에 조심스레 손을 얹었다. 옆에서 보따리를 진 노인이 혀를 끌끌 찼다. 서생 둘이 아주 사이가 좋구먼, 부부요?",
+ "소유|아니에요!",
+ "서봉|아닙니다!",
+ "밤이 내렸다. 이번엔 작은 불을 피웠다. 서봉이 소유의 소매를 걷고 어깨 상처를 닦았다. 천을 찢어 붕대를 감는 손이 서툴렀다. 몇 번이나 멈췄다가 다시 감았다.",
+ "서봉|아프면 말씀하십시오.",
+ "소유|안 아파요.",
+ "서봉|거짓말입니다. 아까부터 숨을 참고 계십니다.",
+ "소유는 숨을 내쉬었다. 들켰다. 서봉은 그제야 아주 작게 웃었다.",
+ "서봉|소유 씨. 오늘 아이들을 안고 뛰면서 처음 알았습니다. 저는 늘 무언가를 하는 이유를 위에서 받았는데, 오늘은 이유가 제 안에서 나왔습니다.",
+ "서봉이 품에서 붓과 종이를 꺼냈다. 어제와 같은 빈 종이였다. 그가 붓을 적셨다. 한 줄이 써졌다.",
+ "길 위에서 만난 사람이 오늘은 내 마음을 먼저 알아봤다.",
+ "소유|……이거 버드나무 아니네요. 정석 아니고요.",
+ "서봉|예. 정석은 버드나무인데. 저는 오늘 당신을 쓰고 싶습니다.",
+ "소유의 숨이 멈췄다. 불꽃이 튀는 소리만 들렸다."
+], still:{id:"seo_cg1", who:"seo", need:8, cap:"“저는 오늘, 당신을 쓰고 싶습니다.”"},
+choices:[
+ {t:"……읽어 줘요. 소리 내서.", tone:"솔직", a:{seo:2},
+  r:["서봉|예. 오늘 쓴 것을 다시 읽어 드리겠습니다.", "불꽃이 흔들리는 사이 서봉의 목소리가 낮게 이어졌다."]},
+ {t:"……시나 쓰세요.", tone:"농담", a:{seo:1},
+  r:["서봉|예. 쓰고 있습니다. 소리 내지 않겠습니다.", "서봉이 웃었다. 이번엔 확실히 눈까지 웃는 웃음이었다."]},
+ {t:"그건 정석이 아니잖아요.", tone:"단호", a:{seo:0},
+  r:["서봉|……그렇죠. 정석이 아닙니다.", "서봉이 붓을 내려놓고 조용히 불을 보았다."]}
+], next:"c2e"});
+
+add("c2e", {ch:"2화. 정석 밖의 한 줄", bg:"road", lines:[
+ "소유는 불을 쬐는 척하며 손바닥으로 뺨을 눌렀다. 뜨거웠다.",
+ "속|큰일 났다. 구해야 하는 사람 중 하나일 뿐인데.",
+ "【낙양에서 시회가 열립니다. 무패의 서생이 모든 시인을 꺾고 있습니다】",
+ "속|계월이다.",
+ "소유|서봉 씨, 내일 낙양으로 가요.",
+ "서봉|예. 어디든 따라가겠습니다.",
+ "그 말이 지나치게 자연스러워서, 소유는 못 들은 척 눈을 감았다.",
+ "【꿈의 지배력: 낮음 → 중간 가까이】",
+ "성진.",
+ "가슴이 눌렸다. 이번엔 조금 더 아팠다."
+], next:"c3a"});
+
+/* ===== 3화 · 4화 · 5화 ===== */
+add("c3a", {ch:"3화. 낙양의 무패 서생", bg:"nakyang", dom:1, pre:function(S){ S.flag.met_wol = 1; }, lines:[
+ "낙양은 시끄러웠다. 성문을 들어서자마자 사람과 수레가 뒤엉켜 있었다. 길가마다 등롱이 매달려 있었고, 장사꾼들은 목이 쉬도록 소리를 질렀다.",
+ "서봉|여기가 낙양입니다. 서책으로만 보던 곳인데. 소유 씨, 어깨는 괜찮으십니까.",
+ "소유|괜찮아요. 서봉 씨는 제 어깨만 보고 다녀요?",
+ "서봉|예. 오늘 아침부터 열세 번 확인했습니다.",
+ "소유|세지 마요.",
+ "서봉|세어 버렸습니다.",
+ "【꿈의 지배력: 중간】",
+ "시회는 낙양에서 제일 높은 누각, 취월루에서 열리고 있었다. 사 층 누각이 통째로 사람으로 가득했다. 이름난 시인들이 한 명씩 올라갔다가 한 명씩 고개를 숙이고 내려오고 있었다.",
+ "누각 한가운데 단상에 한 청년이 팔짱을 끼고 서 있었다. 창백한 얼굴, 날 선 눈매, 입꼬리에 걸린 비웃음.",
+ "【계월. 꿈속 신분: 취월루의 무패 서생】",
+ "【미련: 인정받고 싶음】",
+ "계월|다음!",
+ "이기는 데 질린 사람의 목소리였다. 그런데 소유는 한 가지가 걸렸다. 시제가 내려오기 전에, 계월이 먹부터 갈고 있었다. 단상 뒤편에서는 비단옷의 뚱뚱한 사내가 종이쪽지를 계월의 시종에게 넘기고 있었다."
+], choices:[
+ {t:"(손을 든다.) 저요. 제목은 심사위원이 정하는 거 아니에요?", tone:"단호", a:{wol:2}, f:"c3_front",
+  r:["계월|……어디서 굴러온 분이신지. 재밌네요, 손님.", "누각이 순간 조용해졌다. 계월의 눈이 아주 짧게 흔들렸다."]},
+ {t:"서봉 씨, 저 비단옷 입은 사람이 누군지 좀 알아봐 줄래요?", tone:"관찰", a:{seo:1,wol:1}, f:"c3_clue",
+  r:["서봉|알겠습니다. 바로 다녀오겠습니다.", "서봉이 군말 없이 사람 사이로 사라졌다. 소유는 그 틈에 손을 들었다."]},
+ {t:"(조용히 지켜보다가, 도전자가 내려오자 슬쩍 올라선다.)", tone:"침묵", a:{wol:1},
+  r:["계월|……이번엔 또 누구야."]}
+], next:"c3b"});
+
+add("c3b", {ch:"3화. 낙양의 무패 서생", bg:"nakyang", lines:[
+ "계월이 제목을 정했다. 제목은 손님. 소유는 붓을 들었다.",
+ "길을 걷다 비를 만난 나그네가, 남의 처마 아래서 알게 된 것들에 대한 시였다. 쓰는 동안 이상하게 자기 이야기를 쓰고 있다는 걸 알았다. 어디에도 속하지 못한 채 남의 처마 밑에 서 있던 견습의 이야기였다.",
+ "주인 없는 처마가 오히려 따뜻했다.",
+ "붓을 놓자 누각이 조용해졌다. 계월의 시도 걸렸다. 화려하고 정교했다. 글자마다 깎여 있었다. 그러나 두 시가 나란히 걸리자 환호가 가라앉았다.",
+ "금만수|이번 시회 승자는 취월루의 무패 서생, 계월입니다!",
+ "누각이 술렁였다. 소유는 놀라지 않았다. 계월을 봤다. 계월은 웃고 있지 않았다. 입술이 하얗게 질려 있었다.",
+ "사람들이 흩어진 뒤에도 계월은 단상에 서 있었다. 소유가 천천히 다가갔다."
+], choices:[
+ {t:"이긴 사람 표정이 아닌데요.", tone:"농담", a:{wol:2},
+  r:["계월|……뭘 봐. 눈치만 빨라서는.", "비웃음이 걷힌 얼굴로, 계월이 낮게 웃었다."]},
+ {t:"지금까지도 이렇게 이겼어요?", tone:"솔직", a:{wol:1},
+  r:["계월|……따라와."]},
+ {t:"…속상했겠어요.", tone:"다독임", a:{wol:0},
+  r:["계월|동정은 사양이야.", "계월이 팔짱을 끼고 시선을 돌렸다. 그래도 걸음은 따라오라는 듯 복도로 향했다."]}
+], next:"c3c"});
+
+add("c3c", {ch:"3화. 낙양의 무패 서생", bg:"nakyang", lines:[
+ "누각 뒤편 좁은 복도. 계월이 벽에 등을 기대고 낮게 말했다.",
+ "계월|맞아. 이긴 게 아니야. 이기게 해 준 거지. 시제를 팔고, 심사를 사고. 나는 쓰기만 하면 돼. 내가 못 써도 이기는 판이지.",
+ "계월|그런데 나는, 내가 제일 잘 알아. 아까 네 시가 내 것보다 낫다는 걸. 이겨도 이겨도 이긴 것 같지가 않았어. 지는 게 맞는 판에서 이긴 게 제일 분해.",
+ "소유|왜 저한테 이런 말을 해요?",
+ "계월|……글쎄. 낙제생 같은 소리야.",
+ "소유|낙제생 맞아요.",
+ "소유는 입을 다물었다. 말이 새어 나갔다는 걸 뒤늦게 알았다. 계월이 눈을 가늘게 떴지만 되묻지는 않았다.",
+ "【계월. 미련: 인정받고 싶음 (변화 없음)】",
+ "속|아직이야. 이긴다고 풀리는 게 아니고.",
+ "복도 끝에서 서봉이 숨이 가쁜 얼굴로 돌아왔다. 비단옷은 낙양 최대의 상인 금만수. 취월루의 주인이고, 무패의 서생 소문으로 내기판을 키워 막대한 돈을 번다고 했다. 서봉이 계월을 보았다. 눈빛이 아주 약하게 차가웠다.",
+ "서봉|소유 씨의 시를 밀어낸 건 이분의 이름입니다.",
+ "계월|이쪽은 누구신데 이렇게 화를 내시나. 낙제생 선배님이 이런 걸 데리고 다니시다니, 재미있네.",
+ "속|연화원 얘기를? 이 꿈에서 계월이 그걸 알 리가 없는데. ……꿈이 기억의 조각을 흘리고 있는 건가."
+], choices:[
+ {t:"계월 씨, 이 판을 뒤집어 볼래요? 증거를 잡아서 공개 시회에서 터뜨리는 거예요.", tone:"신뢰", a:{wol:2},
+  r:["계월|……미쳤어? 내가 왜 낙제생 말을 들어.", "소유|낙제생이니까요. 판 밖에 있으니까 판이 보여요.", "계월은 한참 소유의 눈을 보다가 시선을 돌렸다.", "계월|……생각해 볼게. 오지 마. ……오지 말랬잖아."]},
+ {t:"서봉 씨, 진정해요. 이분 탓이 아니라 판정이 이상한 거예요.", tone:"다독임", a:{seo:1,wol:1},
+  r:["서봉|……소유 씨가 그렇게 말씀하신다면.", "서봉이 한 발 물러섰다. 계월은 비스듬히 웃었다.", "계월|내일 밤에 오든가 말든가."]},
+ {t:"(서봉의 소매를 잡아끌며 자리를 뜬다.) 내일 밤에 올게요.", tone:"단호", a:{seo:1},
+  r:["계월|오지 마. ……오지 말랬잖아.", "소유|올 거예요."]}
+], next:"c4a"});
+
+/* ---------------- 4화 ---------------- */
+add("c4a", {ch:"4화. 지붕 위의 셋째 구절", bg:"nakyang", dom:1, lines:[
+ "달이 없는 밤이었다. 취월루 뒷골목은 낮의 소란이 거짓말처럼 조용했다. 오기 싫다는 얼굴을 하고 있던 서봉이 결국 따라왔다.",
+ "서봉|소유 씨를 혼자 보낼 수는 없습니다. 이유는 모르겠습니다. 그냥 안 됩니다.",
+ "서봉의 귀 끝이 붉었다. 위쪽 지붕에서 낮은 목소리가 들렸다.",
+ "계월|진짜 왔네. 올라와.",
+ "지붕 위에 앉자 낙양 전체가 한눈에 보였다. 등롱이 깜빡이며 바다처럼 펼쳐져 있었다.",
+ "계월|장부는 사 층 금만수 방에 있어. 진짜는 금고, 열쇠는 그놈 목에 걸려 있고. 오늘 밤 연회에서 술 취하면 열쇠를 풀어 놓을 거야. 내가 가져와.",
+ "소유|위험하지 않아요?",
+ "계월|위험해. 그래서 너는 지붕에서 망을 봐. ……한 번쯤은 내가 하게 해 줘. 언제나 남이 정해 준 판에서만 움직였으니까."
+], choices:[
+ {t:"알겠어요. 대신 무사히 돌아와요. 기다릴게요.", tone:"신뢰", a:{wol:2},
+  r:["계월|……기다린다고? 나를?", "계월은 코웃음을 쳤지만, 목소리가 가벼웠다."]},
+ {t:"열쇠 가져오면 술 한잔 살게요. 낙제생이 사는 거라 싸구려지만.", tone:"농담", a:{wol:1},
+  r:["계월|싸구려라도 받아 주지. 두고 봐."]},
+ {t:"위험해요. 같이 가요.", tone:"단호", a:{wol:0},
+  r:["계월|네가 오면 오히려 눈에 띈다고 했잖아. 말 안 듣네."]}
+], next:"c4b"});
+
+add("c4b", {ch:"4화. 지붕 위의 셋째 구절", bg:"nakyang", lines:[
+ "계월은 반 시진 만에 돌아왔다. 소매에서 작은 열쇠 하나가 흔들렸다. 그때 아래층에서 징 소리가 울렸다.",
+ "호위|도둑이다! 서생을 잡아라!",
+ "세 사람은 지붕 위를 달렸다. 기와가 발밑에서 삐걱거렸다. 뒤에서 화살이 날아왔다. 소유는 길을 읽었다.",
+ "그런데 착지하는 순간, 어깨의 상처가 찢어졌다. 몸이 균형을 잃었다. 발이 허공으로 빠졌다. 아래는 사 층 높이의 어둠이었다.",
+ "계월|잡았어!",
+ "계월이 한 손으로 처마를 움켜쥐고 다른 손으로 소유의 손목을 쥐고 있었다. 호위의 칼이 휙 내려와 계월의 팔을 벴다. 피가 소유의 손등으로 흘러내렸다.",
+ "계월|괜찮아! 올라와, 올라오라고! 안 놓아!",
+ "위에서 손이 하나 더 내려왔다. 서봉이 기와에 무릎을 박고 거꾸로 매달리듯 팔을 뻗고 있었다. 서봉이 이를 악물고 끌어올렸다. 셋이 한꺼번에 지붕 위로 굴러 올라왔다.",
+ "서봉|소유 씨, 다치지 않으셨습니까. 저는 소유 씨가 괜찮은지만 묻고 있습니다!",
+ "소유가 소매를 찢어 계월의 팔을 감았다. 계월은 가만히 있다가 낮게 중얼거렸다.",
+ "계월|너 지금 운 거 아니지. 눈 빨개."
+], choices:[
+ {t:"먼지 들어갔어요. 안 울었어요.", tone:"농담", a:{wol:2},
+  r:["계월|…하하. 먼지라고? 참 잘도.", "기가 막힌 듯, 피곤한 듯, 그런데 이상하게 후련한 웃음이었다. 곁에서 서봉이 말없이 한숨을 쉬었다."]},
+ {t:"……고마워요. 진짜로. 팔 안 놓아 줘서.", tone:"솔직", a:{wol:1},
+  r:["계월|…고맙다는 말은 간지러우니까 하지 마."]},
+ {t:"왜 팔을 던졌어요, 바보같이! 다쳤잖아요!", tone:"단호", a:{wol:0},
+  r:["계월|뭐? 구해 줬더니 혼내? ……진짜 낙제생이네."]}
+], next:"c4c"});
+
+add("c4c", {ch:"4화. 지붕 위의 셋째 구절", bg:"nakyang", lines:[
+ "다음 날 밤, 취월루는 사람으로 가득 찼다. 공개 시회의 날이었다. 금만수는 큰 연회를 열어 낙양 전체에 계월의 무패를 자랑하려 했다. 단상 위에 계월이 섰다. 팔에는 흰 붕대가 감겨 있었다.",
+ "계월|제목은 제가 정합니다. 오늘 제 시제는, 이겁니다.",
+ "계월이 품에서 장부를 꺼냈다. 금고에서 가져온 진짜 장부였다. 단상 위로 던지자 장부가 펼쳐지며 이름과 금액이 줄줄이 드러났다.",
+ "계월|시제 판매 장부. 심사위원 매수 장부. 그리고 이 무패의 서생 이름으로 번 돈의 장부. 저는 이 누각에서 이기는 법을 배운 게 아닙니다. 이기게 해 주는 판에서 살아남는 법을 배웠습니다.",
+ "계월은 붓을 들었다. 한 번도 보여 준 적 없는 시였다. 화려하지 않았다. 깎지 않았다. 마지막 구절만 길게 남았다.",
+ "처음 글을 가르쳐 준 사람의 목소리가 빗소리에 섞여 있었다.",
+ "누각이 숨을 멈췄다. 소유는 가만히 계월을 보았다.",
+ "속|셋째 구절이다. 비 오는 소리를 글 읽는 소리라고 쓴 구절. 그건 그냥 글솜씨가 아니었어. 오래전에 잃은 누군가의 목소리였어."
+], choices:[
+ {t:"셋째 구절이요. 비 오는 소리를 글 읽는 소리라고 쓴 거. 그건 쓰고 싶어서 쓴 구절이에요. 그 구절을 쓴 사람이 제일 이긴 사람이에요.", tone:"솔직", a:{wol:3},
+  r:["계월|……아무도 거길 짚은 적이 없었어. 짚어 주길 기다린 적도 없었는데.", "소유|기다린 사람은 그렇게 말해요."]},
+ {t:"잘했어요! 정말 멋졌어요!", tone:"다독임", a:{wol:1},
+  r:["계월|……그건 누구나 하는 말이잖아.", "계월이 코웃음을 쳤다. 그래도 눈이 조금 흔들렸다."]},
+ {t:"(아무 말 없이 지켜본다.)", tone:"침묵", a:{wol:0},
+  r:["계월은 한참 소유를 보다가, 끝내 시선을 거뒀다."]}
+], next:"c4d"});
+
+add("c4d", {ch:"4화. 지붕 위의 셋째 구절", bg:"nakyang", pre:function(S){ S.flag.saved_wol = S.aff.wol >= NEED.wol; },
+lines:function(S){
+ if(S.flag.saved_wol) return [
+  "계월이 코웃음을 쳤다. 그 순간 그의 몸에서 빛이 번졌다. 윤곽이 풀리기 시작했다.",
+  "【계월: 미련 해소】　【구원 완료】",
+  "계월|……그 구절은, 팔려고 쓴 게 아니었어.",
+  "소유|알아요.",
+  "계월|그러니까 너, 다치지 마. 다치면 내가 한 게 하나도 의미가 없잖아. 그리고 장안에, 정경우라는 인간을 찾아. 가문이 정해 준 대로만 사는 놈이야. 금만수랑 정씨 가문이 줄이 닿아 있어. 조심해.",
+  "빛이 흩어졌다. 계월이 선 자리에는 옷자락 하나 남지 않았다. 객석이 술렁였고 금만수는 호위에게 끌려 나갔다.",
+  "서봉이 곁으로 다가왔다. 아무 말 없이 소유의 소매를 한 번 쥐었다.",
+  "서봉|소유 씨가 안 사라져서, 다행입니다.",
+  "【꿈의 지배력: 중간 → 높음 가까이】　【갇힌 자: 3명】"
+ ];
+ return [
+  "계월이 코웃음을 쳤다. 몸에서 빛이 번지려다 멈췄다. 윤곽이 흐려지다가 다시 돌아왔다.",
+  "【계월: 미련 일부 해소】　【구원 미완】",
+  "계월|……이상하네. 속은 후련한데, 아직 뭔가 걸려. 아직 안 끝났나 봐.",
+  "계월|그래도 고맙다. 장안에 정경우라는 인간이 있어. 가문이 정해 준 대로만 사는 놈이야. 금만수랑 정씨 가문이 줄이 닿아 있어. 조심해.",
+  "객석이 술렁였고 금만수는 호위에게 끌려 나갔다. 계월은 단상 위에 서서 소유를 오래 보았다. 모른 척하기에는 너무 오래였다.",
+  "서봉|……소유 씨. 괜찮으십니까.",
+  "【꿈의 지배력: 중간 → 높음 가까이】　【갇힌 자: 4명】"
+ ];
+},
+still:{id:"wol_cg1", who:"wol", need:13, cap:"“그 구절은, 팔려고 쓴 게 아니었어.”"},
+next:"c5a"});
+
+/* ---------------- 5화 ---------------- */
+add("c5a", {ch:"5화. 장원과 정씨 댁 도령", bg:"jangan", dom:1, lines:[
+ "장안에서 과거는 하루로 끝났다. 시험장은 궁 앞 광장이었다. 응시자 수천 명이 줄지어 앉았고, 시제가 내려오자 붓 소리가 물결처럼 퍼졌다.",
+ "서봉은 시험장 밖에서 기다리고 있었다. 오늘은 시를 쓰지 않겠다고, 소유의 곁에 있겠다고 했다. 소유의 필통을 대신 들고 해가 저물 때까지 서 있었다.",
+ "방이 붙던 날, 장안 사람들은 장원의 이름 앞에서 한동안 소리를 내지 않았다.",
+ "양소유. 만점이었다. 지난 오십 년 동안 한 번도 없던 점수였다.",
+ "서봉|소유 씨! 장원입니다! 장원이십니다!",
+ "서봉이 달려와 소유의 어깨를 붙잡았다. 얼굴 전체가 환했다.",
+ "서봉|처음입니다. 이렇게 기쁜 건. 소유 씨의 일이 제 일처럼 기쁩니다.",
+ "【양소유. 장원급제】",
+ "속|올라가는데, 이게 즐거운 거야, 위험한 거야."
+], choices:[
+ {t:"서봉 씨 덕분이에요. 문밖에서 제 필통 들고 서 계셨잖아요.", tone:"솔직", a:{seo:2},
+  r:["서봉|……그걸 기억해 주셨습니까.", "서봉의 얼굴이 환해졌다가, 금세 붉어졌다."]},
+ {t:"조용히 해요, 다 보잖아요!", tone:"농담", a:{seo:1},
+  r:["서봉|조용히 못 하겠습니다. 처음이라서요."]},
+ {t:"당연한 결과죠.", tone:"단호", a:{seo:0},
+  r:["서봉|……예. 그렇겠지요.", "서봉이 슬그머니 손을 거뒀다."]}
+], next:"c5b"});
+
+add("c5b", {ch:"5화. 장원과 정씨 댁 도령", bg:"jangan", pre:function(S){ S.flag.met_gyeong = 1; }, lines:[
+ "방 앞에 선 소유에게 사람들이 몰려들었다. 환호, 부러움, 그리고 계산하는 눈빛들. 붉은 옷의 사자가 걸어왔다. 정씨 댁에서 모시러 왔습니다.",
+ "정씨 댁 사랑채는 넓고 조용했다. 값나가는 물건이 사방에 있는데, 어느 것도 사람 손때가 묻어 있지 않았다. 의자 하나 놓인 방향까지 정해진 듯했다.",
+ "마주 앉은 청년은 곧은 눈매에, 필요한 말 말고는 하지 않을 것 같은 얼굴이었다.",
+ "【정경우. 꿈속 신분: 정씨 가문의 외동 도령】",
+ "【미련: 내 뜻 없이 정해진 삶】",
+ "경우|정경우입니다. 이번 혼담의 당사자입니다.",
+ "소유|당사자요? 혼담 얘기는 어른들이 하는 거 아니에요?",
+ "경우|그렇습니다. 저는 결과만 듣는 쪽이고. 이 집 방식입니다.",
+ "연화원 다리 위에서 몸이 닿지도 않았는데 길을 열어 주던 사람이었다. 그런 사람이 이 방에서는 자기 길을 한 번도 정해 본 적이 없다는 게 이상했다.",
+ "문 쪽에서 소란이 일었다. 서봉이 시종의 제지를 뚫고 들어왔다. 정경우를 정면으로 마주 보았다.",
+ "서봉|처음 뵙겠습니다. 진서봉입니다. 소유 씨와 동행하고 있습니다.",
+ "다정한 인사였다. 그런데 이번엔 웃음이 눈까지 닿지 않았다. 차가 나왔다. 서봉이 먼저 찻잔을 소유 앞으로 밀었다.",
+ "서봉|소유 씨, 차 드십시오. 따뜻할 때.",
+ "경우|양 장원은 차보다 물을 마십니다. 찻잔을 받을 때 향을 맡지 않으셨고, 입술이 말라 있으셨습니다. 이 방에 들어오신 뒤로는 물병이 있는지 눈으로 찾으셨고요. 물을 가져오게."
+], choices:[
+ {t:"경우 씨, 어떻게 아셨어요? 정말 물이 필요했어요. 고마워요.", tone:"솔직", a:{gyeong:2},
+  r:["경우|별일 아닙니다.", "경우가 눈을 내리깔았다. 귓가가 아주 약하게 붉었다."]},
+ {t:"서봉 씨 차도 고마워요. 마음만 받을게요.", tone:"다독임", a:{seo:1},
+  r:["서봉|예. 그럼 다음엔 물도 챙기겠습니다.", "서봉이 낮게 웃었다."]},
+ {t:"둘 다 이상하게 눈치가 좋네요.", tone:"농담", a:{seo:1,gyeong:1},
+  r:["경우|……그렇습니까.", "서봉|칭찬으로 듣겠습니다."]}
+], next:"c5c"});
+
+add("c5c", {ch:"5화. 장원과 정씨 댁 도령", bg:"jangan", lines:[
+ "서봉|관찰력이 대단하시군요. 저는 소유 씨 어깨는 계속 신경 쓰고 있었는데 물까지는 놓쳤습니다.",
+ "경우|오른쪽 어깨를 감싸고 앉으실 때 왼쪽으로 기대시는 게 습관이 된 것도 아시겠군요.",
+ "서봉|……예. 지난번 난리 때 입으셨습니다.",
+ "두 사람의 시선이 소유 위에서 마주쳤다. 보이지 않는 칼날이 부딪치는 소리가 났다.",
+ "한쪽은 곁에서 다치는 걸 먼저 걱정하는 사람이고, 다른 한쪽은 말없이 필요한 걸 먼저 찾아 주는 사람이었다. 어느 쪽도 틀린 게 없어서 더 곤란했다.",
+ "속|왜 이 두 사람 사이에서 내가 땀이 나지."
+], choices:[
+ {t:"서봉 씨는 제 곁에서 늘 힘이 돼 줬어요. 그게 제일 먼저 보이는 거예요.", tone:"신뢰", a:{seo:2}, side:"seo",
+  r:["서봉|……소유 씨.", "서봉이 반쯤 놀란 얼굴로 웃었다.", "경우|그렇습니까. 필요한 말만 하겠습니다.", "경우가 눈을 내리깔았다. 찻잔을 든 손끝이 조금 굳었다."]},
+ {t:"경우 씨는 말보다 먼저 필요한 걸 찾아 주는 사람이에요. 방금도 그랬고요.", tone:"신뢰", a:{gyeong:2}, side:"gyeong",
+  r:["경우|……그렇게 보셨다면, 다행입니다.", "서봉|소유 씨가 그렇게 보셨다면야.", "서봉이 웃었지만 눈은 웃지 않았다. 찻잔을 든 손끝이 아주 조금 굳었다."]},
+ {t:"둘 다 그만해요. 칼날이 느껴져서 목이 따가워요.", tone:"농담", a:{seo:1,gyeong:1},
+  r:["서봉|……죄송합니다.", "경우|……실례했습니다.", "두 사람이 동시에 시선을 돌렸다. 조금 닮은 얼굴이었다."]}
+], next:"c5d"});
+
+add("c5d", {ch:"5화. 장원과 정씨 댁 도령", bg:"jangan", lines:[
+ "그때 뒷문이 열리고 정씨 가문의 어른이 들어섰다. 흰 수염에 날카로운 눈매의 노인이었다.",
+ "노인|장원 같은 인재를 오래 기다렸소. 혼담은 급할 것 없소. 대신 낙양의 금만수라는 상인이 관아에 끌려갔다는 소문이 있소. 장원이 그 일에 관여했다지?",
+ "소유의 등이 서늘해졌다. 계월의 마지막 말이 떠올랐다. 금만수와 정씨 가문이 줄이 닿아 있다.",
+ "노인|우리 가문에서 정해 주는 날에, 정해 주는 사람과, 정해 주는 방식으로 혼인하시오. 그러면 이 일은 덮겠소. 경우의 뜻은 우리가 정한 것이오.",
+ "경우가 숨을 멈췄다. 무릎 위의 주먹이 아주 약하게 떨렸다."
+], choices:[
+ {t:"혼담은 제가 아니라 도령의 뜻을 먼저 들어야 하는 것 아닙니까.", tone:"존중", a:{gyeong:2},
+  r:["경우가 천천히 고개를 들어 소유를 보았다.", "경우|……."]},
+ {t:"그렇다면 거절하겠습니다. 대가는 알고 싶지도 않습니다.", tone:"단호", a:{gyeong:1},
+  r:["노인|장원. 거절의 대가를 알고 하는 말이오?"]},
+ {t:"……생각할 시간을 주십시오.", tone:"침묵", a:{gyeong:0},
+  r:["노인|흠. 오래 걸리지 않기를 바라오."]}
+], next:"c5e"});
+
+add("c5e", {ch:"5화. 장원과 정씨 댁 도령", bg:"jangan", lines:[
+ "소유가 일어섰다. 노인의 미소가 사라졌다. 곧 후회하게 될 거요.",
+ "사랑채 문을 나서려는 순간, 등 뒤에서 낮은 목소리가 들렸다.",
+ "경우|……양 장원. 조심하십시오.",
+ "그것만이었다. 서봉이 옆에서 낮게 말했다.",
+ "서봉|저는 걱정이 아니라 불안입니다. 걱정은 상대를 위한 것이고, 불안은 저를 위한 것입니다. 제가 소유 씨를 잃을까 봐 불안합니다.",
+ "소유|……그런 말을 그렇게 하지 마요.",
+ "서봉|알겠습니다. 소리 내지 않겠습니다.",
+ "그는 어제 한 약속을 지켰다. 하지만 소유의 귓가가 빨갛게 달아오른 건 막지 못했다.",
+ "이틀 뒤 새벽, 숙소 문이 거칠게 두드려졌다. 양소유! 과거 시험 부정행위 혐의로 체포한다!",
+ "서봉이 칼자루를 쥐려다 멈췄다. 정석대로라면 검을 뽑았겠지만, 그는 소유를 먼저 보았다.",
+ "소유|여기서 싸우면 진짜 죄인이 돼요. 서봉 씨는 밖에서 증거를 찾아요. 정씨 가문 쪽이요.",
+ "서봉|소유 씨, 반드시 꺼내 드리겠습니다.",
+ "끌려가는 길에 소유는 한 번 돌아봤다. 골목 끝, 담장 그림자 아래에 정경우가 서 있었다. 소유와 눈이 마주치자 입술을 깨물고 고개를 돌렸다. 그의 손에는 아무것도 쓰이지 않은 흰 종이가 쥐여 있었다.",
+ "【꿈의 지배력: 높음】",
+ "성진.",
+ "이번에는 이름이 세 박자나 늦게 돌아왔다."
+], next:"c6a"});
+
+/* ===== 6화 · 7화 · 8화 ===== */
+add("c6a", {ch:"6화. 제 뜻입니다", bg:"prison", dom:2, lines:[
+ "옥사는 차고 눅눅했다. 돌바닥에 짚을 깔아 놓은 것이 전부였다. 천장 가까이 작은 창 하나로 하루의 길이가 들어왔다.",
+ "【꿈의 지배력: 높음】",
+ "어깨의 상처가 다시 욱신거렸다. 통증이 점점 실제에 가까워지고 있었다. 관원들의 신문은 같은 질문의 반복이었다. 처음부터 결론이 정해진 신문이었다.",
+ "속|정씨 노인이 판을 짰네. 나를 시험 부정으로 몰고, 금만수 사건도 가문과 공모한 걸로 덮을 생각이야.",
+ "점심으로 나온 죽이 이상했다. 먹고 나서부터 손끝이 저렸다.",
+ "【경고: 중독 상태】　【꿈의 지배력이 높아 해독이 늦어집니다】",
+ "의식이 흐려지는 사이, 이름 하나가 간신히 떠올랐다. 성진. 대답이 없었다. 처음이었다. 이름이 돌아오지 않은 것은.",
+ "옥사 입구에서 소란이 일었다. 면회 금지다. 정씨 가문의 지시다. 서봉이 철창 너머로 소리를 질렀다. 소유 씨를 꺼내 주십시오, 제발. 목소리가 갈라지고 눈물이 맺혀 있었다.",
+ "그때 누가 서봉의 어깨를 잡았다. 비키십시오. 정경우였다. 평소와 같은 무표정인데, 손끝이 약간 떨리고 있었다. 그가 소매에서 정씨 가문의 인장을 꺼내자 문이 열렸다.",
+ "소유가 눈을 떴을 때 처음 보인 것은 돌천장이었다. 그다음에 누군가의 손이 이마에 닿았다. 차가운 손이었다. 이상하게 반가웠다.",
+ "경우|열이 있습니다. 일단 마시십시오. 해독약입니다. 쓰지만 삼키십시오.",
+ "소유|……가문 의원이 줬어요?",
+ "경우|훔쳤습니다. 가문에서는 제 뜻 같은 건 묻지 않지만, 약방 열쇠는 제 몫입니다."
+], choices:[
+ {t:"……훔쳤다는 말이 너무 담담해서 웃음이 나요.", tone:"농담", a:{gyeong:2},
+  r:["경우|……처음 해 보는 일입니다. 훔치는 것도, 이렇게 서둘러 뛰는 것도.", "경우가 눈을 내리깔았다. 귀가 붉어진 것이 보였다."]},
+ {t:"고마워요. 그런데 이건 위험한 짓이에요, 경우 씨.", tone:"다독임", a:{gyeong:1},
+  r:["경우|위험은 압니다. 그래도 가만히 있는 것이 더 위험했습니다."]},
+ {t:"서봉 씨, 이분을 믿어도 돼요?", tone:"관찰", a:{seo:1},
+  r:["서봉|……소유 씨가 믿으신다면 저도 믿겠습니다.", "경우|믿으시든 아니든 이건 해독약입니다."]}
+], next:"c6b"});
+
+add("c6b", {ch:"6화. 제 뜻입니다", bg:"prison", lines:[
+ "철창 너머로 뛰어든 서봉이 소유 곁에 무릎을 꿇고 손을 잡았다. 손이 얼음처럼 차가웠다.",
+ "서봉|당신 가문이 소유 씨를 해친 겁니다. 그런데 당신이 왜 구합니까. 당신은 소유 씨 곁에 한 번도 없었습니다. 저는 매번 곁에서.",
+ "경우|곁에 있다고 풀리는 일은 아닙니다. 당신은 곁을 지켰습니다. 저는 길을 만들겠습니다. 방식이 다를 뿐입니다.",
+ "서봉이 말을 잃었다. 경우가 소매에서 두루마리를 꺼냈다. 정씨 가문의 서고에서 훔친 서신 묶음이었다. 금만수와의 거래, 시험 부정 청탁, 답안지 사전 유출. 노인의 인장이 찍혀 있었다.",
+ "경우|이걸 재판에서 공개하면 가문이 끝납니다.",
+ "소유|당신 가문이에요.",
+ "경우|예.",
+ "그는 소매에서 한 줄도 쓰이지 않은 흰 종이를 꺼냈다. 쓸 말이 정해지면 쓰라는 종이. 아직입니다. 오늘 쓸 겁니다."
+], choices:[
+ {t:"경우 씨, 정말 괜찮겠어요? 당신 뜻이라면 존중할게요.", tone:"존중", a:{gyeong:2},
+  r:["경우|괜찮지 않습니다. 하지만 제가 정한 일입니다.", "경우의 목소리가 처음으로 흔들리지 않았다."]},
+ {t:"……고마워요. 부탁할게요.", tone:"신뢰", a:{gyeong:1},
+  r:["경우|맡겨 주셔서 감사합니다."]},
+ {t:"가문까지 무너뜨릴 필요는 없어요. 다른 방법을 찾아봐요.", tone:"단호", a:{gyeong:0},
+  r:["경우|다른 방법이 있었다면 훔치지 않았을 겁니다.", "경우가 두루마리를 도로 말아 쥐었다."]}
+], next:"c6c"});
+
+add("c6c", {ch:"6화. 제 뜻입니다", bg:"jangan", lines:[
+ "재판은 사흘 뒤 낮에 열렸다. 장안 관아 대청이 사람으로 가득했다. 소유는 핼쑥한 얼굴로 피고석에 앉았다. 곁에서 서봉이 어깨를 받쳐 주었다.",
+ "판관|양소유는 답안지를 사전에 입수하고, 낙양의 상인 금만수와 공모하여 시험을 부정한 혐의를 받고 있습니다. 증인으로 정씨 가문의 어른을 모십니다.",
+ "노인이 일어서 입을 열려는 순간이었다.",
+ "경우|잠깐 기다려 주십시오.",
+ "방청석에서 정경우가 일어서 있었다. 노인의 얼굴이 굳었다.",
+ "노인|경우, 앉거라. 가문의 일에 무엄하다.",
+ "경우는 천천히 앞으로 걸어 나왔다. 방 안의 공기가 얼어붙었다. 소매에서 두루마리를 꺼내 노인의 정면에 섰다. 서봉이 서기들의 증언 서류를 들고 그 곁에 나섰다.",
+ "노인|저놈이 미쳤구나! 저건 위조다!",
+ "경우는 고개를 돌려 소유를 한 번 보았다. 그의 눈이 아주 짧게 떨렸다. 그리고 다시 노인을 보았다.",
+ "경우|이 일은, 가문의 뜻이 아닙니다."
+], still:{id:"gyeong_cg1", who:"gyeong", need:8, cap:"“가문의 뜻이 아닙니다. 제 뜻입니다.”"},
+next:"c6d"});
+
+add("c6d", {ch:"6화. 제 뜻입니다", bg:"jangan", pre:function(S){ S.flag.gyeong_join = 1; }, lines:[
+ "판결은 짧았다. 양소유, 무죄. 정씨 가문 어른, 직위 박탈 및 수감.",
+ "소유는 숨을 내쉬었다. 눈앞이 아득해졌다. 쓰러지려는 소유를 서봉이 받쳤고, 경우도 손을 뻗었다. 두 사람의 손이 소유의 팔에서 겹쳤다.",
+ "서봉|놓으십시오.",
+ "경우|당신이 놓으십시오.",
+ "소유|둘 다 놓으면 안 되나요.",
+ "두 사람이 동시에 손을 놓았다. 그리고 동시에 죄송합니다, 하고 사과했다. 소유는 웃다가 기침을 했다.",
+ "그날 저녁, 숙소 마루에 세 사람이 앉았다. 소유는 이불을 두르고 죽을 받아들었다. 서봉이 숟가락을 들자 경우가 말했다. 뜨거우니 식혀 드리십시오. 서봉이 대꾸했다. 식히는 중입니다.",
+ "소유|경우 씨. 그 종이에, 쓰셨어요?",
+ "경우가 품에서 흰 종이를 꺼냈다. 이제는 한 줄이 쓰여 있었다.",
+ "내가 정한 첫 줄이다.",
+ "그 아래에 작은 글씨가 이어졌다.",
+ "이 사람 곁에서 가는 길을 내가 고르겠다.",
+ "경우|제 뜻입니다. 당신 일행에 끼고 싶습니다. 이유는 모릅니다. 태어나서 처음으로 걸어가고 싶은 방향이 생겼습니다.",
+ "【정경우: 미련 일부 해소】　【동행 선택】"
+], choices:[
+ {t:"……이 길, 같이 가요. 경우 씨 뜻으로.", tone:"신뢰", a:{gyeong:2},
+  r:["경우|……예.", "경우가 종이를 소중하게 접었다. 처음으로, 입꼬리가 아주 조금 올라갔다."]},
+ {t:"고마워요. 서봉 씨도 괜찮죠?", tone:"다독임", a:{seo:1,gyeong:1},
+  r:["서봉|……소유 씨가 원하신다면요.", "경우|동의합니다. 고맙다는 말이 가장 곤란하다는 데에."]},
+ {t:"……농담이죠? 갑자기 너무 진지한데요.", tone:"농담", a:{gyeong:0},
+  r:["경우|농담이 아닙니다.", "경우의 귀가 붉어졌다."]}
+], next:"c6e"});
+
+add("c6e", {ch:"6화. 제 뜻입니다", bg:"jangan", lines:[
+ "그때 마당에서 말 울음소리가 들렸다. 전령이 서찰을 들고 뛰어들었다.",
+ "전령|장원 양소유 님께 칙명입니다! 변방에서 전쟁이 터졌습니다. 황제 폐하께서 양소유를 대원수로 임명하셨습니다!",
+ "소유는 죽 그릇을 든 채 굳었다. 서봉과 경우가 동시에 소유를 보았다.",
+ "속|대원수라니. 이 꿈은 나를 점점 더 높이 올리고 있어. 높이 올라갈수록 꿈이 깊어지는데.",
+ "【꿈의 지배력: 높음】",
+ "성진.",
+ "이름이 돌아오지 않았다. 한참을 기다렸다. 주머니 속을 더듬었다. 꿈속에는 나무패가 없었다.",
+ "성진.",
+ "한 박자 늦게, 아주 희미하게 대답이 돌아왔다.",
+ "속|아직 괜찮아. 그렇게 믿기로 했다."
+], next:"c7a"});
+
+/* ---------------- 7화 ---------------- */
+add("c7a", {ch:"7화. 원수의 호위", bg:"border", dom:2, lines:[
+ "변방으로 가는 길은 멀었다. 군마가 일으키는 먼지가 하늘을 덮었다. 깃발이 줄지어 휘날렸고, 소유는 말 위에서 그 행렬의 맨 앞을 달리고 있었다. 갑옷은 몸에 맞지 않게 무거웠다.",
+ "서봉|소유 씨, 말이 너무 빠릅니다. 어깨가 아직 다 낫지 않았습니다. 괜찮지 않습니다.",
+ "소유|서봉 씨. 그 말 하루에 몇 번 하세요?",
+ "서봉|오늘 아침부터 스물세 번입니다.",
+ "반대쪽에서 경우가 말을 몰고 다가왔다. 보급 담당으로 임명된 그는 말 위에서도 자세가 흐트러지지 않았다.",
+ "경우|원수님, 군량이 사흘치 남았습니다. 중간 보급 지점은 내일 오후입니다. 그리고 물을 챙겨 두었습니다.",
+ "경우가 말없이 수통을 건넸다. 소유가 받으려는 순간 서봉이 약병을 먼저 내밀었다.",
+ "서봉|어깨에 바르실 연고입니다. 이틀치 가져왔습니다.",
+ "서봉과 경우가 동시에 서로를 흘끗 봤다. 소유는 수통을 든 손과 약병을 든 손 사이에서 멈칫했다.",
+ "속|대원수 노릇보다 이게 더 힘든데."
+], choices:[
+ {t:"서봉 씨 연고부터 바를게요. 어깨가 진짜 쑤셔서요.", tone:"솔직", a:{seo:2}, side:"seo",
+  r:["서봉|바로 도와드리겠습니다!", "서봉이 반가운 얼굴로 말을 붙였다.", "경우|……물은 나중에 드십시오. 필요하시면 말씀하십시오.", "경우가 수통을 도로 거두며 시선을 돌렸다. 말고삐를 쥔 손이 조금 굳었다."]},
+ {t:"경우 씨 물부터 마실게요. 목이 말랐거든요.", tone:"솔직", a:{gyeong:2}, side:"gyeong",
+  r:["경우|……다행입니다.", "서봉|연고는 나중에도 괜찮습니다. 괜찮습니다.", "서봉의 웃음이 아주 조금 굳었다. 말을 모는 손이 괜히 바빠졌다."]},
+ {t:"둘 다 고마워요. 번갈아 받을게요. 오늘은 물, 내일은 연고.", tone:"농담", a:{seo:1,gyeong:1},
+  r:["서봉|……번갈아, 말씀이십니까.", "경우|……합리적입니다.", "두 사람이 서로를 한 번 보고 동시에 고개를 돌렸다."]}
+], next:"c7b"});
+
+add("c7b", {ch:"7화. 원수의 호위", bg:"border", pre:function(S){ S.flag.met_yo = 1; }, lines:[
+ "그날 저녁, 변방 군영에 도착했다. 군막이 수십 채 늘어서 있었고, 병사들이 횃불 아래에서 소유를 향해 일제히 고개를 숙였다. 만점 장원, 정씨 가문을 무너뜨린 사람.",
+ "장수|원수님을 호위할 군관을 배속하겠습니다. 아직 어리지만 검술이 뛰어납니다. 이름은 요라고 합니다.",
+ "등에 검 한 자루를 멘 앳된 얼굴의 군관이 앞으로 나섰다.",
+ "【심요. 꿈속 신분: 원수의 호위 군관 (적진에서 파견)】",
+ "【미련: 자유롭고 싶었는데 오히려 갇힘】",
+ "속|이 아이다. 다리 위에서 어색하게 고개를 숙이던 막내. '적진에서 파견'이라는 글자가 붉게 깜빡이네. 가까이 온 거야. 나를 노리고.",
+ "심요|충성을 다하겠습니다, 원수님! 예, 선배……. 선배라니? 아니, 원수님이요! 죄송합니다, 말이 헛나왔습니다.",
+ "소유는 가슴이 철렁했다. 꿈이 가끔 기억의 조각을 끼워 넣는다. 저 아이의 입에서도 새어 나왔다. 옆에서 서봉과 경우의 눈이 무거워졌다. 낯선 호위가 처음부터 너무 가깝게 부른다는 게 마음에 걸린 모양이었다.",
+ "서봉|소유 씨, 저 아이는 믿으실 수 있습니까. 저는 불안합니다.",
+ "경우|저도 곁을 지키겠습니다."
+], choices:[
+ {t:"잘 부탁해요, 요 군관. 원수님은 간지러우니까 편하게 불러요.", tone:"다독임", a:{yo:2},
+  r:["심요|그럼 소유 씨! 알겠습니다!", "심요의 얼굴이 환해졌다. 눈이 반짝였다."]},
+ {t:"……잘 부탁해요. (경계를 숨긴 채 웃어 보인다.)", tone:"관찰", a:{yo:1},
+  r:["심요|네, 최선을 다하겠습니다!", "심요가 꾸벅 고개를 숙였다. 눈이 한 번 소유를 훑었다."]},
+ {t:"군관, 보고는 간결하게 하세요.", tone:"단호", a:{yo:0},
+  r:["심요|넵! 알겠습니다!", "심요의 목소리가 빳빳해졌다."]}
+], next:"c7c"});
+
+add("c7c", {ch:"7화. 원수의 호위", bg:"border", lines:[
+ "변방의 밤은 일찍 차가워졌다. 군막 안은 지도와 서류로 가득했다. 꿈의 흐름이 군마의 이동 경로를 선으로 그려 주었다. 이 전쟁은 골짜기 하나만 잡으면 끝났다.",
+ "심요|원수님, 식사 가져왔습니다! 쟁반에 고기와 밥이 가득 담겨 있었다.",
+ "소유|고마워요. 요 군관은 먹었어요?",
+ "심요|저는 괜찮습니다!",
+ "소유|안 먹었네요."
+], choices:[
+ {t:"앉아요. 같이 먹어요. (고기를 한 점 집어 그릇에 얹어 준다.)", tone:"다독임", a:{yo:2},
+  r:["심요|……맛있습니다. 처음 먹어 봅니다, 따뜻한 걸. 아니, 아무것도 아닙니다!", "심요가 서둘러 숟가락을 놀렸다."]},
+ {t:"명령이에요. 앉아서 먹어요.", tone:"단호", a:{yo:1},
+  r:["심요|명령이시면! ……감사히 먹겠습니다.", "심요가 쭈뼛거리며 자리에 앉았다."]},
+ {t:"배고프면 먼저 먹어요. 저는 지도부터 볼게요.", tone:"침묵", a:{yo:0},
+  r:["심요|……예. 괜찮습니다.", "심요가 쟁반만 내려놓고 물러났다."]}
+], next:"c7d"});
+
+add("c7d", {ch:"7화. 원수의 호위", bg:"border", lines:[
+ "경우가 낮게 중얼거렸다. 소유 씨는 그 아이에게 너무 친절하십니다. 밥 먹이는 건 당연한 거예요. 서봉 씨도 저한테 매번 약 바르라고 하잖아요. 그건 소유 씨가 다쳤기 때문입니다.",
+ "소유|저 아이도 다쳤을지 몰라요. 보이지 않는 데. ……같은 거예요. 다 같은 거.",
+ "서봉과 경우가 말을 잃었다.",
+ "그날 밤 보초 교대 시각, 군막 뒤편 불가에 두 사람이 마주 앉았다. 장작이 타닥거렸다. 한참 말이 없던 서봉이 먼저 입을 열었다.",
+ "서봉|어깨 상처는 제가 매일 갈아 드립니다.",
+ "경우|압니다. 물은 제가 챙깁니다. 소유 씨는 잠을 얕게 주무시니, 군막 밖 순찰을 한 번 더 돕니다.",
+ "서봉|경우 씨는 소유 씨를 어떻게 생각하십니까.",
+ "경우|대답하기 어렵습니다.",
+ "서봉|저도 어렵습니다. 하지만 제가 먼저 곁에 있었습니다.",
+ "경우|먼저라고 해서 오래 가는 것은 아닙니다. 소유 씨가 쓰러졌을 때 약을 구하러 간 사람은 접니다. 옥사에서 서봉 씨는 울고 있었습니다. 우는 사람과 약을 구하는 사람이 같은 사람일 수 없었을 뿐입니다.",
+ "서봉은 오래 불을 보다가 낮게 웃었다. 저는 경우 씨가 밉지가 않아서 곤란합니다. 저도 그렇습니다. 이럴 때는 어떻게 해야 합니까. ……정석이 없습니다.",
+ "둘은 동시에 한숨을 쉬었다. 그 한숨이 너무 닮아서 서로 어이없다는 듯 고개를 돌렸다. 군막 안에서는 그 모든 이야기를 한 마디도 모르는 소유가 이불을 끌어당기며 뒤척였다.",
+ "전쟁은 이레 만에 끝났다. 압도적이었다. 소유가 읽어 둔 길을 따라 적군은 하나씩 갇혔고, 골짜기에서 마지막 부대가 항복했다. 소유는 환호 소리를 뒤로하고 홀로 군막에 들어왔다.",
+ "【꿈의 지배력: 높음】　【경고: 양소유의 연화원 기억이 흐려지고 있습니다】",
+ "손을 펴 보았다. 빗자루를 쥐던 감촉이 희미했다. 성진. 대답이 늦었다. 네 박자.",
+ "그때 군막의 등불이 흔들렸다. 찰나, 목에 서늘한 것이 닿았다.",
+ "심요|움직이지 마세요. 죽이러 왔어요.",
+ "목소리는 어렸다. 떨리고 있었다."
+], next:"c8a"});
+
+/* ---------------- 8화 ---------------- */
+add("c8a", {ch:"8화. 밥 먹으러 가도 돼요?", bg:"border", dom:2, lines:[
+ "군막 입구에서 서봉과 경우가 뛰어들려 했다. 소유는 눈짓으로 두 사람을 막았다. 괜찮아요, 잠깐만.",
+ "소유|누구한테 받은 명령인지 몰라요?",
+ "심요|모릅니다. 처음부터 그냥 있었어요. 이 검을 들고, 사람을 죽이러 가라는 말이. 안 따르면 쓸모없어진다고.",
+ "소유|그래서 닷새 동안 제 곁에 있었어요?",
+ "심요의 눈이 크게 흔들렸다. 검 끝이 가볍게 떨렸다."
+], choices:[
+ {t:"닷새 동안 기회는 많았어요. 밥 먹을 때, 잘 때, 지도 볼 때. 그런데 안 했죠. 왜요?", tone:"솔직", a:{yo:2},
+  r:["심요|……밥이.", "소유|밥이요.", "심요|따뜻했어요. 누가 같이 먹자고 한 것도 처음이었고, 이름을 불러 준 것도 처음이었고. 그런 걸 받았는데, 이 사람을 어떻게 죽여요."]},
+ {t:"……죽이고 싶으면 해요. 대신 밥은 먹고 해요.", tone:"농담", a:{yo:1},
+  r:["심요|……뭐예요, 그게.", "심요가 웃음인지 울음인지 모를 소리를 냈다. 한참 뒤에야 낮게 털어놓았다.", "심요|밥이 따뜻했어요. 이름을 불러 준 것도 처음이었고. 그런 걸 받았는데, 이 사람을 어떻게 죽여요."]},
+ {t:"검을 내려요. 이건 명령이에요.", tone:"단호", a:{yo:0},
+  r:["심요|명령, 명령……. 저는 명령밖에 모릅니다.", "심요의 목소리가 갈라졌다. 그러다 낮게 털어놓았다.", "심요|그런데 밥이 따뜻했어요. 그런 걸 받았는데, 이 사람을 어떻게 죽여요."]}
+], next:"c8b"});
+
+add("c8b", {ch:"8화. 밥 먹으러 가도 돼요?", bg:"border", lines:[
+ "검이 바닥에 떨어졌다. 심요는 오래 참았던 숨을 한꺼번에 내쉬었다. 어깨가 내려갔고, 눈에서 눈물이 굴러떨어졌다.",
+ "심요|그럼 저는 뭘 해야 합니까. 이 검을 들고 임무만 하라고 배웠는데, 이제 이게 없으면 저는 아무 쓸모가."
+], choices:[
+ {t:"(검을 집어 손잡이를 돌려 건넨다.) 다시 뽑으라는 게 아니에요. 어디에 쓸지 정하라는 거예요.", tone:"신뢰", a:{yo:3},
+  r:["심요가 검을 쥐었다. 손이 떨렸다.", "심요|……제가 정해도 됩니까.", "소유|그럼요. 정하는 건 처음이라 무섭겠지만."]},
+ {t:"쓸모는 누가 정하는 게 아니에요. 그 검으로 무엇을 지킬지는 직접 해 보면 알아요.", tone:"다독임", a:{yo:2},
+  r:["심요|……직접, 해 보면.", "심요가 바닥의 검을 한참 보다가 조심스레 집었다."]},
+ {t:"일단 그 검은 제가 맡아 둘게요. 진정되면 돌려줄게요.", tone:"관찰", a:{yo:0},
+  r:["심요|……그렇게 하십시오.", "심요는 빈손을 한참 내려다보았다. 쓸쓸한 얼굴이었다."]}
+], next:"c8c"});
+
+add("c8c", {ch:"8화. 밥 먹으러 가도 돼요?", bg:"border", lines:[
+ "그때 군막 밖에서 급한 목소리가 들렸다. 원수님! 적의 잔당이 야습입니다! 항복한 줄 알았던 적군의 잔당 수백이 군영 뒤편 산자락에서 쏟아져 내려왔다.",
+ "소유|서봉 씨는 왼쪽 군막 병사들을 데려가요! 경우 씨는 후방 보급로를 확보해요! 제가 막아요!",
+ "소유는 선두로 뛰어나갔다. 꿈이 선명한 길을 보여 주었지만, 상태창이 붉게 깜빡였다.",
+ "【경고: 꿈의 지배력 높음 → 통증이 실제와 동일합니다】",
+ "첫 적을 베었다. 어깨가 비명을 질렀다. 꿈이 읽어 준 길과 몸이 따라가는 속도의 간격이 벌어지고 있었다. 그 틈을 노려 창 하나가 날아왔다.",
+ "서봉|소유 씨!",
+ "창이 소유의 옆구리에 깊이 파고들었다. 뜨거운 것이 옷 안쪽으로 흘러내렸다. 무릎이 꺾였다. 눈앞에서 적 지휘관이 두 번째 창을 치켜들었다.",
+ "그 순간 소유 앞에 작은 그림자가 뛰어들었다. 심요였다.",
+ "심요|이 사람은 제가 지킵니다!",
+ "검이 번쩍였다. 한 번에 창이 쪼개졌다. 그 목소리는 더 이상 떨리지 않았다.",
+ "서봉이 소유를 안아 들었다. 소유의 피가 서봉의 옷으로 번졌다. 서봉의 손이 덜덜 떨렸다. 그의 눈에서 눈물이 굴러떨어졌다.",
+ "서봉|제가 더 빨리 왔어야, 제가. 괜찮다는 말은 이제 믿지 않겠습니다!",
+ "경우가 말을 달려와 내렸다. 소유를 본 순간 얼굴빛이 하얗게 변했다. 서봉 씨, 의원 군막으로 옮깁니다. 제가 길을 열겠습니다. 끝까지 눈을 감지 마십시오. 감으면, 제가.",
+ "경우의 목소리가 아주 약하게 갈라졌다. 침착하게 지시하던 사람이 소유 앞에서만 손을 떨고 있었다."
+], choices:[
+ {t:"서봉 씨, 울지 마요……. 정석 아니죠, 이거.", tone:"농담", a:{seo:2},
+  r:["서봉|정석 따위, 필요 없습니다. 울고 있지 않습니다!", "소유|울고 있잖아요.", "서봉이 입을 틀어막았다. 눈물은 멈추지 않았다."]},
+ {t:"경우 씨, 손 떨려요. 처음 보는 모습이에요.", tone:"솔직", a:{gyeong:2},
+  r:["경우|……압니다. 처음입니다. 누구를 잃을까 봐 이렇게 되는 것은.", "경우가 고삐를 더 세게 쥐었다."]},
+ {t:"……괜찮아요. 둘 다 있어서, 괜찮아요.", tone:"다독임", a:{seo:1,gyeong:1},
+  r:["서봉|괜찮다는 말, 이번만 믿겠습니다.", "경우|눈을 감지 마십시오."]}
+], next:"c8d"});
+
+add("c8d", {ch:"8화. 밥 먹으러 가도 돼요?", bg:"border", lines:[
+ "【꿈의 지배력: 높음】　【양소유: 위독】",
+ "의원 군막에서 소유는 하룻밤을 앓았다. 열이 올랐고, 내려갔고, 다시 올랐다. 서봉은 밤새 곁을 지켰다. 경우는 의원과 약재를 번갈아 불러오며 군막 안팎을 오갔다. 약사발을 건네는 순서로 다투면서도 서로 한마디도 하지 않았다.",
+ "심요는 군막 한구석에 쪼그리고 앉아 검을 끌어안고 소유의 얼굴만 바라보고 있었다.",
+ "새벽이 되어서야 열이 완전히 내렸다. 눈을 떴을 때 가장 먼저 보인 것은 천장이 아니라 작은 얼굴이었다.",
+ "심요|소유 씨, 깨어나셨어요! 조, 조용히 하겠습니다. 하지만 기뻐서.",
+ "심요가 눈물을 닦았다."
+], choices:[
+ {t:"그 검, 좋은 데 썼네요.", tone:"다독임", a:{yo:2},
+  r:["심요|처음으로 제가 정했습니다. 소유 씨 곁에요."]},
+ {t:"(말없이 손을 뻗어 심요의 머리를 쓰다듬는다.)", tone:"침묵", a:{yo:2},
+  r:["심요가 눈을 깜빡이다가, 조용히 고개를 숙였다. 어깨가 조금씩 떨렸다."]},
+ {t:"고마워요, 요 군관. 덕분에 살았어요.", tone:"신뢰", a:{yo:1},
+  r:["심요|아닙니다. 제가 하고 싶어서 한 일입니다!"]}
+], next:"c8e"});
+
+add("c8e", {ch:"8화. 밥 먹으러 가도 돼요?", bg:"border", pre:function(S){ S.flag.saved_yo = S.aff.yo >= NEED.yo; },
+lines:function(S){
+ if(S.flag.saved_yo) return [
+  "소유|그럼 이제 더 이상 자유롭고 싶지 않아요?",
+  "심요|아니요. 이제 자유로워요. 제가 정해서 곁에 있는 거니까요.",
+  "심요가 웃었다. 이 꿈에 와서 처음 보는, 거짓 없는 웃음이었다. 그 순간 심요의 몸에서 빛이 번졌다. 윤곽이 풀리기 시작했다.",
+  "【심요: 미련 해소】　【구원 완료】",
+  "심요|……선배님. 저 이제 밥 먹으러 가도 돼요?",
+  "소유는 눈시울이 뜨거워졌다. 이 아이는 마지막까지 선배라고 불렀다. 꿈이 끼워 넣은 조각이 아니라, 정말 기억하고 있었던 건지도 몰랐다.",
+  "소유|가서 맛있는 거 먹어.",
+  "심요|네. 다음에 만나면, 제가 살게요.",
+  "소유|기억 못 할 텐데.",
+  "심요|그래도요.",
+  "심요가 환하게 웃으며 빛이 되어 흩어졌다. 군막 입구에서 서봉과 경우가 조용히 들어왔다. 둘 다 지친 얼굴이었다. 서봉의 눈은 퉁퉁 부어 있었다.",
+  "서봉|깨어나셨군요. 다행입니다.",
+  "경우|예, 다행입니다.",
+  "두 사람의 목소리가 거의 같은 높이로 겹쳤다.",
+  "【갇힌 자: 서봉, 경우】　【꿈의 지배력: 높음】　【경고: 양소유의 이름이 흐려지고 있습니다】",
+  "속|둘 남았다."
+ ];
+ return [
+  "소유|이제 더 이상 자유롭고 싶지 않아요?",
+  "심요|……자유가 뭔지, 아직 모르겠어요. 그래도 여기 있고 싶은 건 맞아요. 소유 씨 곁에.",
+  "심요의 몸에서 빛이 번지려다 멈췄다. 윤곽이 흐려지다가 다시 돌아왔다.",
+  "【심요: 미련 일부 해소】　【구원 미완】",
+  "심요|어, 어라? 안 사라지네요. 소유 씨, 저 어디 고장 났어요?",
+  "소유|……아니, 아직 그 마음이 다 풀리지 않았나 봐. 천천히 가자.",
+  "심요|네! 그럼 아직 같이 있어도 되는 거죠?",
+  "군막 입구에서 서봉과 경우가 조용히 들어왔다. 서봉의 눈은 퉁퉁 부어 있었다.",
+  "서봉|깨어나셨군요. 다행입니다.",
+  "경우|예, 다행입니다.",
+  "【갇힌 자: 서봉, 경우, 심요】　【꿈의 지배력: 높음】　【경고: 양소유의 이름이 흐려지고 있습니다】",
+  "속|셋 남았다. 하나는 아직 풀리지 않았고."
+ ];
+},
+still:{id:"yo_cg1", who:"yo", need:11, cap:"“저 이제, 밥 먹으러 가도 돼요?”"},
+next:"c9a"});
+
+/* ===== 9화 · 10화 ===== */
+add("c9a", {ch:"9화. 승상의 밤", bg:"jangan", dom:2, lines:[
+ "개선하는 날, 장안은 소유의 이름으로 끓어올랐다. 성문 앞에서부터 황궁까지 길이 사람으로 막혔다. 꽃잎이 비처럼 쏟아졌고, 아이들이 군마 사이를 뛰어다니며 양소유의 이름을 불렀다.",
+ "황제|원수 양소유, 변방을 평정한 공을 치하하노라. 그대를 이 나라의 승상으로 삼겠노라.",
+ "사방에서 환호가 터졌다. 소유는 무릎을 꿇은 채 눈을 감았다.",
+ "【양소유. 승상 임명】　【승급 조건 충족 (꿈속)】",
+ "속|승급. 그토록 원하던 거였는데. 응시 명단에도 못 들던 견습이 지금 이 나라 가장 높은 자리에 서 있어. ……이게 꿈이 아니었으면.",
+ "그 생각이 스친 순간, 가슴이 서늘했다.",
+ "【꿈의 지배력: 높음】　【경고: 양소유의 이름이 곧 사라집니다】",
+ "행렬 내내 소유의 좌우에는 서봉과 경우가 서 있었다. 서봉이 반 걸음 앞서면 경우가 반 걸음 따라붙었고, 경우가 말고삐를 잡아 주면 서봉이 갑옷 끈을 고쳐 주었다. 구경하던 백성들이 수군거렸다. 어느 쪽이 더 가까운가, 내기라도 걸어 볼까.",
+ "소유는 못 들은 척 정면만 보았다. 귓등이 빨개진 것은 숨기지 못했다. 궁문 앞에서 행렬이 두 갈래 길로 나뉘었다."
+], choices:[
+ {t:"(서봉 쪽 길로 말머리를 돌린다.) 서봉 씨, 같이 걸어요.", tone:"신뢰", a:{seo:2}, side:"seo",
+  r:["서봉|……예, 소유 씨!", "서봉의 얼굴이 환해졌다.", "경우|……다른 길로 가겠습니다. 나중에 뵙겠습니다.", "경우가 짧게 고개를 숙이고 돌아섰다. 어깨가 조금 굳어 있었다."]},
+ {t:"(경우 쪽 길로 말머리를 돌린다.) 경우 씨, 같이 가요.", tone:"신뢰", a:{gyeong:2}, side:"gyeong",
+  r:["경우|……예.", "경우가 짧게 대답했다. 입꼬리가 아주 조금 올라갔다.", "서봉|저는 다른 길로 가겠습니다. 걱정 마십시오.", "서봉이 웃어 보였지만, 웃음이 오래가지 않았다."]},
+ {t:"(두 사람 사이로 말을 몰아 가운데 길로 간다.) 오늘은 같이 가요, 셋이.", tone:"농담", a:{seo:1,gyeong:1},
+  r:["서봉|……셋이, 말씀이십니까.", "경우|……비좁겠습니다.", "그래도 두 사람은 소유 곁에서 물러서지 않았다."]}
+], next:"c9b"});
+
+add("c9b", {ch:"9화. 승상의 밤", bg:"peak", dom:3, lines:[
+ "승상부의 밤은 길었다. 방마다 비단 휘장이 쳐져 있었고, 정원에는 연못과 꽃나무가 가득했다. 하인들이 늘어서서 고개를 숙였지만, 소유는 모두 물렸다.",
+ "혼자 마루 끝에 앉아 달을 올려다봤다.",
+ "속|성…….",
+ "입을 열었다가 멈췄다. 이름의 첫 글자가 입 안에서 굴러다녔다. 두 번째 글자가 나오지 않았다. 손가락이 차가워졌다. 몇 번이나 숨을 삼키고 다시 불러 보았다.",
+ "속|성…… 진.",
+ "마침내 입에서 나왔다. 그 순간 가슴이 한꺼번에 눌렸다. 숨이 가빠졌다.",
+ "속|……무서워.",
+ "처음으로 인정한 말이었다. 꿈이 무서운 게 아니었다. 자기 이름이 입에서 나오지 않는 것이 무서웠다. 이름이 사라지면 만년 견습이었던 것도, 다리 위에서 길을 안 비켜 주던 것도, 허드렛일을 하다가 손을 들었던 것도 사라질 것이다.",
+ "서봉|추우십니까. 입술이 하얗습니다.",
+ "뒤에서 낮은 목소리가 들렸다. 서봉이 겉옷을 들고 서 있었다. 소유는 얼른 표정을 정리했다."
+], choices:[
+ {t:"……조금 추워요. 옆에 잠깐만 앉아 줘요.", tone:"신뢰", a:{seo:2},
+  r:["서봉|예. 얼마든지요.", "서봉이 겉옷을 어깨에 걸어 주고 곁에 조용히 앉았다. 달빛이 두 사람의 어깨에 반씩 내려앉았다."]},
+ {t:"서봉 씨는 눈이 너무 좋아요. 제 입술까지 보다니.", tone:"농담", a:{seo:1},
+  r:["서봉|소유 씨만 봐서 그렇습니다.", "서봉이 겉옷을 걸어 주고 곁에 앉았다. 달빛이 두 사람의 어깨에 반씩 내려앉았다."]},
+ {t:"안 추워요. 혼자 있고 싶어요.", tone:"거절", a:{seo:0},
+  r:["서봉|……알겠습니다. 이것만 두고 가겠습니다.", "서봉이 겉옷을 어깨에 걸어 주고도 곁을 떠나지 못하고 한참을 서 있다가, 조용히 앉았다."]}
+], next:"c9c"});
+
+add("c9c", {ch:"9화. 승상의 밤", bg:"peak", pre:function(S){ S.flag.seo_ren = 1; }, lines:[
+ "한참 말이 없었다.",
+ "서봉|소유 씨. 이상한 말을 해도 되겠습니까.",
+ "서봉이 무릎 위에서 손을 모았다. 빈 종이를 쥐던 것과 똑같은 자세였다. 하지만 이제는 붓을 쥔 손에 굳은살이 박여 있었다.",
+ "서봉|처음 만났을 때부터 이상했습니다. 저는 쓰고 싶은 게 없어서 늘 빈 종이였는데, 그날 처음으로 쓰고 싶은 것이 생겼습니다. 이제 알겠습니다. 제가 쓰고 싶었던 것은 시가 아니었습니다.",
+ "서봉이 소유를 똑바로 봤다. 눈이 흔들리지 않았다.",
+ "서봉|당신이 쓰는 걸 계속 보고 싶습니다. 오늘도, 내일도, 이 길이 끝난 뒤에도. 그래서 이 길이 끝나지 않았으면 좋겠습니다. 이기적이라는 건 압니다. 하지만 소유 씨와 함께 있는 이 시간이 제 평생 처음으로 제 것 같습니다.",
+ "상태창이 깜빡였다.",
+ "【진서봉. 미련: ???】",
+ "글자가 천천히 바뀌었다.",
+ "【진서봉. 미련: 양소유】",
+ "속|……미련이 나였구나. 물음표로만 보이던 것의 정체가 이거였어.",
+ "서봉|대답은 하지 않으셔도 됩니다. 그냥, 소리 내서 말하고 싶었습니다. 정석 말고요."
+], choices:[
+ {t:"……너무하다. 그렇게 말해 놓고 대답하지 말라니.", tone:"솔직", a:{seo:2},
+  r:["서봉|대답을 들으면, 놓아야 할 것 같아서요.", "소유는 그 말에 아무것도 대꾸하지 못했다."]},
+ {t:"소리 내서 말해 줘서 고마워요. 그것만큼은 진짜예요.", tone:"다독임", a:{seo:2},
+  r:["서봉|……그 말이면 충분합니다.", "서봉이 눈을 감았다. 눈가가 약간 젖어 있었다."]},
+ {t:"……놓지 않아도 돼요. 아직은.", tone:"침묵", a:{seo:1},
+  r:["서봉|……예. 아직은.", "서봉이 낮게 웃었다."]}
+], still:{id:"seo_cg2", who:"seo", need:28, cap:"“당신이 쓰는 걸, 계속 보고 싶습니다.”"}, next:"c9d"});
+
+add("c9d", {ch:"9화. 승상의 밤", bg:"peak", lines:[
+ "경우|그쯤 하시지요.",
+ "마루 반대편 기둥에 경우가 기대 서 있었다. 언제부터 있었는지 알 수 없었다. 달빛 아래 얼굴은 평소처럼 무표정이었는데, 눈 밑이 약간 붉었다.",
+ "서봉|엿듣는 건 정석에 어긋납니다.",
+ "경우|정석은 당신의 것이지 제 것이 아닙니다.",
+ "경우가 천천히 걸어와 소유의 맞은편에 섰다. 서봉이 일어서려다 소유의 손에 소맷자락이 잡혀 있다는 걸 깨닫고 다시 앉았다.",
+ "경우|저는 말솜씨가 없습니다. 필요한 말만 하겠습니다. 제가 살면서 처음 고른 방향이 당신입니다. 가문도, 혼담도, 정해진 길도 아니고 당신이었습니다. 이 시간이 끝나도, 당신 곁을 걷는 길을 제가 고르고 싶습니다.",
+ "짧았다. 그러나 무거웠다.",
+ "서봉|경우 씨는 말솜씨가 없다고 하셨는데, 충분히 위험합니다.",
+ "경우|서봉 씨야말로.",
+ "두 사람이 서로를 한 번 노려보았다."
+], choices:[
+ {t:"경우 씨, 필요한 말만 해도 충분해요. 그 한마디가 제일 오래 남아요.", tone:"존중", a:{gyeong:2},
+  r:["경우|……그렇게 들어 주셨다면, 다행입니다.", "경우가 시선을 내렸다. 귀 끝이 붉어졌다."]},
+ {t:"둘 다 그만해요. 고백을 두 번이나 받아 본 적이 없어서 어떻게 해야 할지 모르겠어요.", tone:"농담", a:{seo:1,gyeong:1},
+  r:["서봉과 경우가 동시에 말문이 막혔다. 소유는 겉옷을 뒤집어쓰고 얼굴을 반쯤 가렸다. 귀가 뜨거웠다. 달이 너무 밝아서 숨을 곳이 없었다."]},
+ {t:"(말없이 경우를 바라본다.)", tone:"침묵", a:{gyeong:1},
+  r:["경우가 그 시선을 피하지 않았다. 아주 오래."]}
+], next:"c9e"});
+
+add("c9e", {ch:"9화. 승상의 밤", bg:"peak", lines:[
+ "소유|저, 지금 이야기를 정리할 상태가 아니에요. 그리고 중요한 게 있어요. 이 꿈은 끝나요. 제가 끝내야 해요. 그래서 지금은 대답하지 못해요. 하지만 둘 다, 소리 내서 말해 줘서 고마워요.",
+ "서봉이 눈을 감았다. 경우는 고개를 돌렸다. 둘 다 아무 말도 못 했다. 달빛만 마루 위로 길게 흘렀다.",
+ "그때 상태창이 환하게 떠올랐다.",
+ "【진서봉: 미련 = 양소유】",
+ "【정경우: 미련 일부 해소 (잔여: 이 꿈이 끝나는 것에 대한 두려움)】",
+ "【출구가 열릴 수 있습니다】",
+ "【조건: 양소유가 이 꿈을 놓을 것】",
+ "【경고: 이름이 사라지면 놓을 수 없습니다】　【꿈의 지배력: 최고】",
+ "속|놓아야 나갈 수 있고, 이름이 없으면 놓을 수 없다. 시간이 얼마 남지 않았어.",
+ "성진.",
+ "대답이 없었다. 한참 기다려도 대답이 없었다. 두 사람의 얼굴이 달빛 속에서 흐려졌다 선명해졌다. 소유는 처음으로 자기 이름이 소유인지 성진인지 헷갈렸다."
+], next:"c10a"});
+
+/* ---------------- 10화 ---------------- */
+add("c10a", {ch:"10화. 인장을 내려놓는 손", bg:"peak", dom:3, lines:[
+ "이튿날 아침, 승상부 연못에 아침 안개가 깔려 있었다. 소유는 눈을 뜨고 한참 천장을 보았다. 방 안은 따뜻했고 이불은 부드러웠다. 모든 것이 완벽했다.",
+ "【양소유. 승상】　【꿈의 지배력: 최고】",
+ "【이 꿈에서는 모든 것을 가질 수 있습니다】",
+ "【명예. 지위. 평생. 사람들의 사랑.】",
+ "【여기에 머무르면 모두 당신의 것입니다】",
+ "속|꿈이 말을 걸어오네. 정보를 알려 주던 글자가 이제는 나를 설득하려 들어. 이거 위험해.",
+ "속으로 이름을 불러 보았다. 성……. 그 뒤가 비어 있었다. 소유는 이불을 움켜쥐었다. 등에 식은땀이 흘렀다.",
+ "속|성…… 성……. 누구였지.",
+ "한 번도 겪어 보지 못한 공포가 가슴을 눌렀다. 방문이 조용히 열렸다. 경우였다. 손에 흰 종이 한 장이 들려 있었다.",
+ "경우|어제 말씀드리지 못한 것이 있습니다. 이 종이의 뒷면은 당신 몫입니다. 어젯밤 소유 씨 얼굴을 보았습니다. 무언가를 잃어 가는 얼굴이었습니다. 어젯밤에 떠올리지 못한 것을 쓰십시오."
+], choices:[
+ {t:"……뭘 써야 할지 모르겠어요. 무서워요.", tone:"솔직", a:{gyeong:2},
+  r:["경우|무서운 것이 부끄러운 일은 아닙니다. 저는 여기 있겠습니다."]},
+ {t:"경우 씨, 곁에 있어 줘요. 혼자서는 못 쓸 것 같아요.", tone:"신뢰", a:{gyeong:2},
+  r:["경우|……있겠습니다. 오래.", "경우가 종이를 소유의 무릎 위에 조심스럽게 놓았다."]},
+ {t:"괜찮아요. 혼자 할 수 있어요.", tone:"거절", a:{gyeong:0},
+  r:["경우|……그렇다면 지켜보겠습니다.", "경우는 한 발 물러섰지만 방을 떠나지는 않았다."]}
+], next:"c10b"});
+
+add("c10b", {ch:"10화. 인장을 내려놓는 손", bg:"peak", lines:[
+ "소유는 붓을 쥐었다. 손가락이 굳어 있었다. 종이 위에서 붓끝이 떨렸다. 아무리 힘을 줘도 글자가 나오지 않았다.",
+ "소유|……안 써져요.",
+ "서봉|소유 씨.",
+ "곁에 서봉이 들어와 있었다. 언제 왔는지 알 수 없었다. 그가 소유의 손 위에 조심스럽게 자기 손을 얹었다.",
+ "서봉|무엇을 쓰고 싶으십니까.",
+ "소유|……내 이름이요. 진짜 이름.",
+ "서봉의 눈이 아주 약간 흔들렸다.",
+ "서봉|저는 모릅니다. 그 이름을. 하지만 소유 씨가 기억하시는 만큼, 같이 쓰겠습니다. 제가 손을 잡고 있겠습니다. 정석이 아니라 제 마음대로요."
+], choices:[
+ {t:"서봉 씨, 손 놓지 말아요. 끝까지요.", tone:"신뢰", a:{seo:2},
+  r:["서봉|놓지 않겠습니다. 약속입니다.", "서봉의 손이 따뜻했다."]},
+ {t:"……성진이에요. 제 이름이요. 불러 줘요.", tone:"솔직", a:{seo:2,gyeong:1},
+  r:["서봉|성진 씨.", "서봉이 부드럽게 불렀다. 곁에서 경우도 낮게 따라 읽었다.", "경우|성진."]},
+ {t:"(눈을 감고 조용히 쓴다.)", tone:"침묵", a:{seo:1},
+  r:["서봉의 손이 떨림을 같이 눌러 주었다."]}
+], next:"c10c"});
+
+add("c10c", {ch:"10화. 인장을 내려놓는 손", bg:"peak", lines:[
+ "소유는 눈을 감았다. 안개 속에서 한 글자가 어른거렸다. 성. 붓이 움직였다. 진. 종이에 글자가 번졌다. 서봉의 손이 떨림을 같이 눌러 주었다.",
+ "성진.",
+ "붓을 놓았다. 숨이 한꺼번에 터져 나왔다.",
+ "성진|……성진.",
+ "입 안에서 소리가 났다. 가슴이 눌리지 않았다. 처음으로 이름이 가볍게 돌아왔다.",
+ "서봉|성진 씨.",
+ "경우|성진.",
+ "성진은 눈물이 핑 돌았다. 열 살에 이름만 남기고 간 누군가 이후로, 성진이라는 이름을 이렇게 따뜻하게 불러 준 사람은 처음이었다.",
+ "경우가 조용히 종이를 접어 성진의 소매에 넣어 주었다. 이름이 쓰인 쪽이 안으로 들어가게, 아주 조심스럽게. 꿈속 물건은 못 가져가요. 그래도 가져가십시오. 제가 쓴 문장도 있으니, 한 번쯤은 남았으면 합니다.",
+ "【이름 회복】　【꿈의 지배력: 최고 → 높음】　【출구가 열렸습니다】",
+ "【조건: 승상의 인장을 내려놓을 것】",
+ "그날 오후, 성진은 승상부 대청의 높은 자리에 홀로 앉았다. 서봉과 경우는 밖에서 기다리고 있었다. 책상 위에 승상 인장이 놓여 있었다. 황금빛이었다. 두 손으로 받쳐 들어야 할 만큼 묵직했다.",
+ "【이 꿈에서 당신은 모든 것을 얻었습니다. 승급, 명예, 사랑, 평생.】",
+ "속|오래 바라던 곳이야. 다리 위에서 물동이를 들고 서 있던 날들. 응시 명단에 이름이 없던 날. 갈 곳이 없던 날. 그런데 여기서는 모두가 고개를 숙여. 이 자리를 놓으면 다시 허드렛일로 돌아가는 거잖아. 조금만 더.",
+ "그때 문밖에서 서봉이 낮게 부르는 소리가 들렸다. 성진 씨. 잠시 뒤 경우의 목소리도 같은 이름을 불렀다. 성진.",
+ "두 사람이 부르는 이름은 소유가 아니었다. 소유는 꿈이 준 이름이었다. 두 사람은 처음으로, 꿈이 준 이름이 아니라 성진이 직접 쓴 이름을 불러 주었다.",
+ "서봉이 손을 얹어 준 따뜻함. 경우가 건네준 물. 계월의 지붕 위 웃음. 심요의 밥. 그것들은 꿈속에서도 진짜로 따뜻했다. 인장이 없어도.",
+ "성진은 손을 펴 보았다. 선택해야 했다."
+], choices:[
+ {t:"인장을 내려놓는다.", tone:"결심", f:"lay",
+  r:["인장이 책상 위에 조용히 내려앉았다. 금속이 나무에 닿는 작은 소리가 대청 가득 울렸다."]},
+ {t:"인장을 쥔 채, 이 꿈에 남는다.", tone:"결심", f:"seal",
+  r:["손가락에 힘이 들어갔다. 인장이 손바닥에 파고들었다. 조금만 더, 조금만 더."]}
+], go:function(S){ return S.flag.seal ? "e_bad" : "c10d"; }});
+
+add("c10d", {ch:"10화. 인장을 내려놓는 손", bg:"peak", pre:function(S){
+  S.flag.saved_seo = S.aff.seo >= NEED.seo;
+  S.flag.saved_gyeong = S.aff.gyeong >= NEED.gyeong;
+}, lines:function(S){
+ var L = ["성진|……다 가져도 꿈이네.", "중얼거리고 나서 웃음이 났다. 쓰지만은 않은 웃음이었다.", "성진|저는 소유이기 전에, 성진이에요.",
+  "그 말과 함께 상태창이 환해졌다.", "【양소유가 꿈을 놓았습니다】　【출구가 열립니다】"];
+ L.push(S.flag.saved_seo ? "【진서봉: 미련 해소】" : "【진서봉: 미련 남음 — 꿈이 서봉을 놓지 않는다】");
+ L.push(S.flag.saved_gyeong ? "【정경우: 미련 해소】" : "【정경우: 미련 남음 — 꿈이 경우를 놓지 않는다】");
+ L.push("대청의 벽이 연기처럼 풀렸다. 햇살이 하얗게 번졌다. 장안의 지붕들이 하나씩 빛 속으로 흩어졌다.");
+ L.push("문이 활짝 열리고 두 사람이 뛰어 들어왔다. 서봉이 한쪽 손을, 경우가 곧바로 반대쪽 손을 잡았다.");
+ L.push("서봉|끝났습니까.");
+ L.push("성진|끝났어요. 나가는 거예요. ……기억 못 할 수도 있어요. 나가면 이 꿈은 없던 일이 될 수도 있어요.");
+ L.push("서봉|알고 있습니다. 그래도 지금 여기서 한 이야기는 진짜입니다.");
+ L.push("경우|제가 고른 방향이 여기였다는 사실은 사라지지 않습니다.");
+ if(!(S.flag.saved_seo && S.flag.saved_gyeong)) L.push("그런데 빛이 두 사람 모두를 데려가지는 않았다. 꿈이 놓지 않은 손은 끝내 성진의 손에서 미끄러졌다.");
+ L.push("빛이 더 환해졌다. 성진은 마지막으로 뒤를 돌아보았다. 승상부 책상 위에는 황금빛 인장이 외롭게 놓여 있었다.");
+ L.push("속|다 가져도 꿈이었네. 그런데도 이상하게 아깝지 않았다.");
+ L.push("【꿈의 지배력: 0%】　【대몽 종료】");
+ return L;
+}, still:{id:"gyeong_cg2", who:"gyeong", need:20, cap:"“제가 고른 방향이, 여기였다는 사실은 사라지지 않습니다.”"},
+go:function(S){ var e = Core.pickEnding(S); return "e_"+e.slice(2); }});
+
+/* ===== 엔딩 ===== */
+var NM = {seo:"서봉", wol:"계월", gyeong:"경우", yo:"심요"};
+function lostNames(S){
+  return Core.KEYS.filter(function(k){ return !S.flag["saved_"+k]; }).map(function(k){ return NM[k]; });
+}
+function wakeLines(S, who){
+  var L = [
+   "눈을 떴을 때 하늘은 구름 위에 있었다. 연화원이었다. 대몽이 열리던 전각, 그 바닥 위. 성진은 누운 채로 한참 천장의 구름 무늬를 보았다.",
+   "손을 펴 보았다. 굳은살이 박인 낡은 손이었다. 붕대도, 소유라는 이름도 없었다.",
+   "육관|성진. 기억하느냐.",
+   "성진|예. 이름은 기억해요. ……성진이요.",
+   "육관|이름은 지켰구나. 누가 도왔느냐.",
+   "성진|꿈에서 만난 사람들이요.",
+   "육관|그렇다면 그 사람들 덕이다. 이름은 혼자 지키는 게 아니다. 불러 주는 사람이 있어야 한다."
+  ];
+  var lost = lostNames(S);
+  if(lost.length){
+    L.push("전각 한쪽에서 숨소리가 들렸다. 깨어난 이도 있었고, 깊은 잠에 빠진 채 움직이지 않는 이도 있었다.");
+    L.push("육관|그러나 약속은 넷이었다. 데려오지 못한 아이가 아직 꿈속에 있다. 승급은 그 아이들을 데려오는 날까지 미룬다. 다시 들어갈 날이 올 것이다.");
+    L.push("【아직 꿈속에 남은 사람: "+lost.join(", ")+"】");
+  }
+  return L;
+}
+
+add("e_seo", {ch:"에필로그. 빈 종이의 첫 줄", bg:"prologue", dom:0, end:"E_seo", lines:function(S){
+ return wakeLines(S).concat([
+  "서봉이 천천히 몸을 일으켰다. 단정한 자세로 앉아 자기 손을 내려다보았다. 그리고 성진을 보았다. 아주 오래.",
+  "서봉|……성진 씨.",
+  "성진|내 이름, 기억해요?",
+  "서봉|이름은 처음 들었는데, 이상하죠. 이 손이 기억합니다. 누군가의 손을 한참 잡고 있었던 것처럼요.",
+  "서봉이 품에서 접힌 종이를 꺼냈다. 한 줄이 쓰여 있었다.",
+  "길 위에서 만난 사람이 오늘은 내 마음을 먼저 알아봤다.",
+  "서봉|쓴 기억이 없는데, 제 글씨입니다. 그런데 이 한 줄이, 이제야 읽힙니다.",
+  "성진은 웃으려다 눈시울이 뜨거워졌다. 혼자만 기억하는 줄 알았다. 그런데 한 사람의 몸이 먼저 기억하고 있었다.",
+  "서봉|저는 쓰고 싶은 게 많아졌습니다. 오늘 쓰고 싶은 건, 아직 모르는 사람의 이름입니다. 알려 주시겠습니까. 처음부터.",
+  "성진|……성진이에요. 만년 견습이었고, 오늘 막 승급이 보류된 사람이요.",
+  "서봉이 웃었다. 눈이 웃고 있었다. 정석이 아니라 새어 나온 웃음이었다.",
+  "그날 저녁 돌다리 위에서, 서봉은 처음으로 먼저 길을 비켜섰다. 그리고 한 번 더 이름을 불렀다. 성진 씨. 이름이 이렇게 가볍게 불리는 건 처음이었다."
+ ]);
+}});
+
+add("e_wol", {ch:"에필로그. 낙제생 선배님", bg:"prologue", dom:0, end:"E_wol", lines:function(S){
+ return wakeLines(S).concat([
+  "계월이 팔을 들었다 내리며 인상을 썼다.",
+  "계월|……이상하네. 베인 적도 없는데 팔이 쑤셔. 지붕에서 떨어질 뻔한 꿈도 꾼 것 같고.",
+  "성진|꿈이 아니었어요.",
+  "계월이 천천히 고개를 돌렸다. 눈이 마주쳤다. 한참 말이 없었다.",
+  "계월|……먼지 들어간 거 아니었냐. 그때 네 눈.",
+  "성진|……기억해요?",
+  "계월|기억나. 다 기억나. 모른 척해야 하나 싶었는데, 낙제생 선배님 앞에서 연기하기가 더 귀찮아서.",
+  "계월이 입꼬리를 비스듬히 올렸다. 지붕 위에서 보았던 그 웃음이었다.",
+  "계월|그리고 말해 두는데, 셋째 구절 짚은 거. 아직도 분해. 아무도 못 한 걸 낙제생이 했잖아.",
+  "성진|이제 낙제생 아니거든요. 승급은 보류됐지만.",
+  "계월|보류면 아직 낙제생 맞네. 그럼 내가 시를 가르쳐 줄 테니 승급 시켜 줘. 선배님.",
+  "그날 저녁 돌다리에서 두 사람은 여전히 서로 길을 비켜 주지 않았다. 한 사람이 겨우 지나갈 다리였다. 그런데 이번엔 둘이 나란히 걸었다."
+ ]);
+}});
+
+add("e_gyeong", {ch:"에필로그. 내가 고른 길", bg:"prologue", dom:0, end:"E_gyeong", lines:function(S){
+ return wakeLines(S).concat([
+  "경우가 천천히 몸을 일으켰다. 이마를 짚고, 허공을 보다가, 성진을 보았다. 눈이 마주쳤다. 이번에는 피하지 않았다.",
+  "경우|……성진 씨.",
+  "성진|이름, 기억해요?",
+  "경우|양손이 시립니다. 누군가의 손을 한참 잡고 있었던 것처럼. 그리고 이 이름을, 오래 부르고 싶었다는 것이 기억납니다.",
+  "시종이 급히 달려와 허리를 굽혔다. 도련님, 소매에서 나온 종이입니다. 경우가 종이를 펼쳤다. 두 줄이 쓰여 있었다.",
+  "내가 정한 첫 줄이다.",
+  "이 사람 곁에서 가는 길을 내가 고르겠다.",
+  "경우|제 글씨입니다. 쓴 기억은 흐린데, 문장은 한 글자도 틀리지 않았습니다.",
+  "성진|정말 이 길로 괜찮아요? 가문도 있고, 정해진 일도 있을 텐데.",
+  "경우|가문이 정한 길이 아닙니다. 제 뜻입니다. 필요한 말만 하겠습니다. 곁에서 걷겠습니다.",
+  "성진은 대답 대신 소매 안쪽의 종이를 만졌다. 꿈속 물건은 못 가져온다고 했는데, 가슴이 이상하게 무거웠다.",
+  "그날 저녁 돌다리 위에서 경우는 아무 말 없이 길을 열어 주었다. 이번엔 몸이 닿지도 않았는데 열린 길이 아니라, 성진을 위해 열린 길이었다."
+ ]);
+}});
+
+add("e_yo", {ch:"에필로그. 밥 약속", bg:"prologue", dom:0, end:"E_yo", lines:function(S){
+ return wakeLines(S).concat([
+  "심요가 벌떡 일어나 앉았다. 배를 문지르며 입맛을 다셨다.",
+  "심요|배가 너무 고파요. ……어?",
+  "심요가 성진을 보았다. 눈이 동그래졌다. 그리고 활짝 웃었다.",
+  "심요|선배님! 저 이제 밥 먹으러 가도 돼요?",
+  "성진|……기억해?",
+  "심요|그럼요! 약속했잖아요, 다음에 만나면 제가 산다고요! 기억 못 할 거라고 하셨는데, 저 기억해요. 따뜻한 밥. 처음으로 같이 먹은 사람.",
+  "성진은 웃다가 눈가를 훔쳤다. 혼자만 기억하는 줄 알았는데.",
+  "심요|그리고 검은, 이제 제가 정한 데에 써요. 선배님 곁이요!",
+  "성진|그건 좀 부담스러운데.",
+  "심요|밥 사 드릴게요!",
+  "장로들이 전각 밖에서 웅성거렸다. 최고 인재 가운데 막내만 뛰어다니며 선배를 끌고 나가고 있었다. 성진은 끌려가면서 돌아보았다. 천장의 구름 무늬가 오늘따라 낯설지 않았다."
+ ]);
+}});
+
+add("e_alone", {ch:"에필로그. 홀로 깬 아침", bg:"prologue", dom:0, end:"E_alone", lines:function(S){
+ return [
+  "눈을 떴을 때 하늘은 구름 위에 있었다. 연화원이었다. 성진은 누운 채로 한참 천장의 구름 무늬를 보았다.",
+  "손을 펴 보았다. 아무것도 쥐고 있지 않았다. 이름은 가벼웠다. 그래서 더 허전했다.",
+  "육관|이름은 지켰구나. 그러나 넷은 아직 꿈속에 있다.",
+  "성진|……데려오지 못했어요.",
+  "육관|약속은 넷이었다. 승급은 미룬다.",
+  "성진은 오래 말이 없었다. 꿈속에서 만난 얼굴들이 하나씩 스쳤다. 빈 종이를 쥐고 곤란해하던 얼굴, 지붕 위에서 웃던 얼굴, 말없이 물을 건네던 손, 따뜻하다고 말하던 목소리.",
+  "성진|……다시 들어갈게요. 이번엔 꼭, 한 사람씩 제대로.",
+  "육관이 아주 약하게 고개를 끄덕였다. 돌다리 위로 저녁 구름이 흘렀다. 다리는 여전히 좁았다. 혼자 건너는 다리였다.",
+  "【아직 꿈속에 남은 사람: 서봉, 계월, 경우, 심요】"
+ ];
+}});
+
+add("e_bad", {ch:"에필로그. 다 가진 꿈", bg:"peak", dom:3, end:"E_bad", lines:[
+ "인장은 손바닥에 파고들었다. 놓을 수 없었다. 놓는 순간 허드렛일로 돌아가야 하니까.",
+ "【꿈의 지배력: 최고】　【꿈의 지배력: 최고】　【꿈의 지배력: 100%】",
+ "【양소유는 승상의 자리에 남았습니다】",
+ "서봉|성진 씨. ……성진 씨?",
+ "경우|성진. 들리지 않으십니까.",
+ "두 사람이 문 앞에서 부르고 있었다. 그런데 그 이름이 누구의 이름이었는지, 소유는 잠시 생각해야 했다.",
+ "성진? 그건 누구의 이름이었지.",
+ "소유는 웃으며 고개를 들었다. 환호가 있었고, 박수가 있었고, 모두가 고개를 숙였다. 이 꿈에서 모든 것을 가질 수 있었다.",
+ "연화원 대몽 전각 바닥, 다섯 번째 자리에서는 한 견습의 숨이 규칙적으로 이어지고 있었다. 육관이 곁에 서서 오래 그 이름을 불렀다.",
+ "육관|성진. 성진. 돌아오너라.",
+ "대답은 돌아오지 않았다. 꿈속의 승상은 행복했다. 다만 가끔, 아무 이유 없이 손바닥이 시렸다."
+]});
+
+/* 진엔딩: 3장면 */
+add("e_true", {ch:"11화. 다시, 돌다리", bg:"prologue", dom:0, lines:[
+ "눈을 떴을 때 하늘은 구름 위에 있었다. 연화원이었다. 대몽이 열리던 전각, 그 바닥 위. 성진은 누운 채로 한참 천장의 구름 무늬를 보았다. 며칠 전까지는 질릴 만큼 보던 무늬였는데, 오늘은 이상하게 낯설었다.",
+ "손을 펴 보았다. 굳은살이 박인 낡은 손이었다. 서봉이 감아 준 붕대도, 경우가 건넨 물잔도, 소유라는 이름도 없었다.",
+ "육관|성진. 기억하느냐. 이름은 지켰구나. 수고했다. 누가 도왔느냐.",
+ "성진|꿈에서 만난 사람들이요.",
+ "육관|그렇다면 그 사람들 덕이다. 이름은 혼자 지키는 게 아니다. 불러 주는 사람이 있어야 한다. 깨어난 넷 중 몇은 기억이 흐릴 것이다. 서운해하지 마라.",
+ "성진|……조금은 서운해요.",
+ "육관이 짧게 웃고 물러났다. 가장 먼저 눈을 뜬 것은 계월이었다.",
+ "계월|……으. 왜 이렇게 개운하지. 뭔가 대단한 걸 한 것 같은데 하나도 기억이 안 나.",
+ "심요|저도요. 배가 너무 고파요. 뭐 먹고 싶다. 어, 선배님. 안녕하세요.",
+ "성진|안녕.",
+ "그게 다였다. 지붕 위에서 팔을 잡아 준 것도, 밥을 같이 먹은 것도, 마지막까지 선배라고 불러 준 것도 모두 성진만 아는 일이 되었다.",
+ "심요|선배님, 얼굴이 안 좋으세요. 같이 밥 먹으러 가실래요?",
+ "성진|……다음에.",
+ "심요|약속이요?",
+ "성진|……응, 약속.",
+ "심요가 환하게 웃으며 벌떡 일어났다. 계월이 한심하다는 얼굴로 쳐다보았다. 밥 얘기밖에 안 하냐. 나도 좀 고프긴 하다. 둘은 티격태격하며 전각 밖으로 나갔다."
+], next:"e_true2"});
+
+add("e_true2", {ch:"11화. 다시, 돌다리", bg:"prologue", lines:[
+ "한쪽에서 경우가 천천히 몸을 일으켰다. 이마를 짚고, 허공을 보다가, 성진을 보았다.",
+ "경우|……어디서 뵌 것 같아서.",
+ "성진|약혼이 있었으니까요. 문서상으로.",
+ "경우|아, 그건 그렇죠. ……양손이 시립니다. 누군가의 손을 한참 잡고 있었던 것처럼 시립니다. 이상하죠. 무슨 말인지 모르겠습니다. 죄송합니다.",
+ "성진은 대답하지 못했다. 이 사람은 기억하지 못하는데, 몸 어딘가가 기억하고 있었다.",
+ "시종이 급히 달려와 허리를 굽혔다. 도련님, 소매에서 나온 종이입니다. 경우가 종이를 펼쳤다. 두 줄이 쓰여 있었다.",
+ "내가 정한 첫 줄이다.",
+ "이 사람 곁에서 가는 길을 내가 고르겠다.",
+ "경우|제 글씨입니다. 하지만 쓴 기억이 없습니다. 이 사람이 누구입니까.",
+ "성진|……모르는 사람이겠죠. 그런데 괜찮을 거예요. 곁에서 걷고 싶은 사람이 나타나면, 그때 고르시면 돼요. 이번에는 가문 말고, 경우 씨 뜻으로요.",
+ "경우는 한참 말이 없었다. 눈이 약간 붉었다. 종이를 소중하게 접어 가슴 안쪽에 넣었다.",
+ "경우|……그러겠습니다.",
+ "마지막으로 일어난 것은 서봉이었다. 단정한 자세로 앉아 자기 손을 내려다보았다.",
+ "서봉|저기. ……시를 쓰고 싶어졌어요. 이상하죠. 제가 뭘 쓰고 싶은지 알 것 같아요. 어디서 뵌 적 있나요.",
+ "성진|아뇨. 처음 뵙는 거예요.",
+ "서봉|그런가요. 그렇다면 처음 뵙겠습니다. 진서봉입니다.",
+ "성진|성진이에요.",
+ "서봉|성진 씨. 예쁜 이름입니다.",
+ "그 한마디에 성진의 숨이 멈췄다. 서봉은 모르고 있었다. 방금 한 말이 지난 며칠 동안 가장 따뜻하게 불러 준 이름이라는 걸."
+], next:"e_true3"});
+
+add("e_true3", {ch:"11화. 다시, 돌다리", bg:"prologue", end:"E_true", lines:[
+ "그날 저녁, 성진은 돌다리 위에 서 있었다. 이번에는 물동이가 없었다. 육관은 약속대로 승급 서류를 직접 올렸다. 구름이 발밑을 흘렀다.",
+ "속|다 꿈이었네. 혼자만 전부 기억하고 있어. 이 정도면 꽤 손해 아닌가.",
+ "혼자만 기억하는 건 쌉싸름했다. 그래도 나쁘지만은 않았다. 이름이 이렇게 가볍게 불리는 것만으로도.",
+ "계월|비켜 주시겠어요? 이 다리, 한 사람 지나가기도 좁은데.",
+ "돌아보니 계월이 있었다. 그 뒤로 심요가, 경우가, 서봉이 올라오고 있었다. 다섯이 한 다리 위에 선 건 두 번째였다.",
+ "성진|돌아가시면 되죠. 제가 먼저 서 있었으니까요.",
+ "계월|아, 낙제생 선배님이셨구나.",
+ "성진|이제 아니거든요.",
+ "계월이 눈썹을 올렸다. 입꼬리가 아주 약하게 올라가 있었다. ……그러네. 이제 낙제생은 아니네.",
+ "심요|선배님, 비켜 주세요! 저 배고파요!",
+ "성진은 웃음을 터뜨렸다. 서봉이 성진의 옆에서 걸음을 멈췄다. 그리고 천천히, 길을 비켜섰다.",
+ "서봉|먼저 가세요.",
+ "처음 있는 일이었다. 성진은 잠깐 그를 보았다. 이번엔 눈이 어디를 보는지 알 수 있었다.",
+ "성진|고마워요.",
+ "성진은 다리를 건넜다. 뒤에서 계월의 불평이 들렸고, 심요의 웃음소리가 들렸고, 경우가 짧게 무언가를 말했고, 서봉이 조용히 웃었다. 꿈은 없던 일이 되었다.",
+ "속|그래도 다 가졌던 건 맞아.",
+ "다리 끝에서, 성진은 처음으로 뒤를 돌아보지 않았다. 가슴이 약간 따뜻했다. 어딘가에서 누군가가 자기 이름을 부르고 있는 것 같았다.",
+ "성진. 성진 씨. 성진.",
+ "이름이 이렇게 오래 남아 있을 줄은 몰랐다."
+]});
+
+/* ===== 화면(UI) ===== */
+(function(){
+if(typeof document === "undefined") return;
+var $ = function(id){ return document.getElementById(id); };
+var IMG = "img/";
+var BGF = {title:"bg_title",prologue:"bg_prologue",road:"bg_road",nakyang:"bg_nakyang",jangan:"bg_jangan",prison:"bg_prison",border:"bg_border",peak:"bg_peak"};
+var FXB = {title:"petal",prologue:"petal",road:"leaf",nakyang:"fly",jangan:"dust",prison:"dust",border:"ember",peak:"petal"};
+var FALLBACK = {title:"#243a6b,#e9a86b",prologue:"#2b3f78,#c9d6ee",road:"#5aa0d8,#a9c96a",nakyang:"#141a3c,#8a4a52",jangan:"#3a4258,#9aa3b8",prison:"#10141c,#3a4a5a",border:"#2a1d26,#a05a52",peak:"#141636,#5a4a92"};
+var DOMW = ["낮음","중간","높음","최고"];
+var TIERW = {
+  seo:["낯선 사람을 보는 눈","조금 웃기 시작했다","곁에 있고 싶어 한다","당신을 쓰고 싶다"],
+  wol:["경계하는 중","흥미가 생겼다","마음을 놓았다","…고마워"],
+  gyeong:["거리를 둔다","눈을 피하지 않는다","말보다 먼저 움직인다","내 뜻이 되었다"],
+  yo:["쭈뼛거린다","편해진 얼굴","활짝 웃는다","곁이 제 자리"]
+};
+var ROLE = {seo:"수석 · 진서봉",wol:"차석 · 계월",gyeong:"명문가 후계 · 정경우",yo:"막내 · 심요"};
+
+var S, V = null, queue = [], qi = 0, mode = "idle", typing = null, afterQ = null, lastCh = null;
+var curP = null, speedFast = false, logArr = [];
+
+/* ---- 저장(엔딩/스틸 도감만) ---- */
+var store = {end:{}, still:{}};
+try{ var raw = localStorage.getItem("daemong2"); if(raw) store = JSON.parse(raw); }catch(e){}
+if(!store.end) store.end = {}; if(!store.still) store.still = {};
+function saveStore(){ try{ localStorage.setItem("daemong2", JSON.stringify(store)); }catch(e){} }
+
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+
+/* ---- 배경·효과 ---- */
+var curBg = null;
+function setBg(key){
+  if(key === curBg) return; curBg = key;
+  var el = $("bg"), f = BGF[key]; if(!f) return;
+  var fb = (FALLBACK[key]||"#222,#555").split(",");
+  var img = new Image();
+  el.style.background = "linear-gradient(160deg,"+fb[0]+","+fb[1]+")";
+  img.onload = function(){ el.style.backgroundImage = "url("+IMG+f+".jpg)"; el.style.backgroundSize="cover"; el.style.backgroundPosition="center"; };
+  img.src = IMG+f+".jpg";
+  makeFx(FXB[key]||"dust");
+}
+function makeFx(type){
+  var box = $("fx"); box.innerHTML = "";
+  var n = type==="fly"?16 : type==="ember"?26 : 20;
+  for(var i=0;i<n;i++){
+    var s = document.createElement("span"); s.className = type;
+    s.style.left = (Math.random()*100)+"%";
+    var d = 6 + Math.random()*9;
+    s.style.animationDuration = d+"s"; s.style.animationDelay = (-Math.random()*d)+"s";
+    if(type==="fly") s.style.bottom = (8+Math.random()*50)+"%";
+    var sc = 0.6+Math.random()*0.9; s.style.transform = "scale("+sc+")";
+    box.appendChild(s);
+  }
+}
+function setDom(d){
+  var g = $("game"); g.classList.remove("dom0","dom1","dom2","dom3"); g.classList.add("dom"+d);
+  $("domtag").innerHTML = "꿈의 지배력<b>"+DOMW[d]+"</b>";
+}
+
+/* ---- 초상 ---- */
+function showPortrait(k, dim){
+  var pw = $("pw");
+  if(!k){ pw.classList.remove("on"); curP = null; return; }
+  if(k !== curP){
+    pw.classList.remove("on");
+    var img = $("pimg"); img.onerror = function(){ pw.classList.remove("on"); };
+    img.src = IMG+k+".jpg";
+    $("pname").textContent = NAMES_UI[k];
+    setTimeout(function(){ pw.classList.add("on"); }, 60);
+    curP = k;
+  } else { pw.classList.add("on"); }
+  $("pmood").textContent = TIERW[k][tierOf(k)];
+  pw.classList.toggle("dim", !!dim);
+}
+var NAMES_UI = {seo:"진서봉",wol:"계월",gyeong:"정경우",yo:"심요"};
+function tierOf(k){ return Core.tier(k, S.aff[k]); }
+function glow(k){
+  showPortrait(k, false);
+  var pw = $("pw"); pw.classList.remove("glow"); void pw.offsetWidth; pw.classList.add("glow");
+  var sp = $("spark"); sp.classList.remove("on"); void sp.offsetWidth; sp.classList.add("on");
+}
+
+/* ---- 대사 출력 ---- */
+function parse(line){
+  if(line.charAt(0) === "【") return {kind:"status", name:"", text:line};
+  var i = line.indexOf("|");
+  if(i > 0 && i <= 8){
+    var nm = line.slice(0,i), tx = line.slice(i+1);
+    if(nm === "속") return {kind:"thought", name:"", text:"‘"+tx+"’"};
+    return {kind:"say", name:nm, text:tx, key:SPEAK_UI[nm]||null};
+  }
+  return {kind:"narr", name:"", text:line};
+}
+var SPEAK_UI = {"서봉":"seo","계월":"wol","경우":"gyeong","심요":"yo"};
+var DISPNAME = {"서봉":"진서봉","경우":"정경우"};
+
+function playLines(arr, done){
+  queue = arr.slice(); qi = 0; afterQ = done; mode = "read"; $("tb").classList.remove("hide");
+  showLine();
+}
+function showLine(){
+  if(qi >= queue.length){ mode = "wait"; $("tb").classList.add("hide"); var f = afterQ; afterQ = null; if(f) f(); return; }
+  var p = parse(queue[qi]);
+  logArr.push(p); if(logArr.length > 120) logArr.shift();
+  var nm = $("nm"), tx = $("tx");
+  nm.textContent = p.name ? (DISPNAME[p.name]||p.name) : "";
+  tx.className = p.kind==="status"?"status" : p.kind==="thought"?"thought" : "";
+  if(p.kind === "say" && p.key) showPortrait(p.key, false);
+  else if(curP) showPortrait(curP, true);
+  $("nx").classList.remove("on");
+  tx.textContent = ""; var i = 0, txt = p.text, sp = speedFast ? 6 : 20;
+  clearInterval(typing);
+  typing = setInterval(function(){
+    i += 1; tx.textContent = txt.slice(0,i);
+    if(i >= txt.length){ clearInterval(typing); typing = null; $("nx").classList.add("on"); }
+  }, sp);
+  showLine._full = txt;
+}
+function nextLine(){
+  if(mode !== "read") return;
+  if(typing){ clearInterval(typing); typing = null; $("tx").textContent = showLine._full; $("nx").classList.add("on"); return; }
+  qi += 1; showLine();
+}
+
+/* ---- 장면 진행 ---- */
+function fadeTo(fn){
+  var f = $("fade"); f.classList.add("on");
+  setTimeout(function(){ fn(); setTimeout(function(){ f.classList.remove("on"); }, 120); }, 520);
+}
+function goScene(id, quick){
+  mode = "wait"; $("choices").classList.remove("on");
+  var run = function(){
+    V = Core.enter(S, id);
+    setBg(V.bg || curBg || "prologue");
+    setDom(V.dom || 0);
+    $("hud").classList.toggle("hide", id.charAt(0)==="p" && id.length<=3 && /^p\d/.test(id));
+    showPortrait(V.cast || null, false);
+    var begin = function(){
+      playLines(V.lines, function(){
+        var next = function(){
+          if(V.end){ showEnding(V.end); return; }
+          if(V.choices.length){ showChoices(); return; }
+          var nx = V.hasGo ? Core.advance(S) : V.next;
+          if(nx) goScene(nx);
+        };
+        if(V.still) showStill(V.still, next); else next();
+      });
+    };
+    if(V.ch && V.ch !== lastCh){
+      lastCh = V.ch;
+      var p = V.ch.split(". ");
+      $("chcard").innerHTML = '<div class="a">'+(p.length>1?p[0]:"")+'</div><div class="b">'+(p.length>1?p.slice(1).join(". "):V.ch)+'</div>';
+      var cc = $("chcard"); cc.classList.remove("on"); void cc.offsetWidth; cc.classList.add("on");
+      setTimeout(begin, 1900);
+    } else begin();
+  };
+  if(quick) run(); else fadeTo(run);
+}
+function focusOf(){
+  var sum = {}, n = 0;
+  (V.choices||[]).forEach(function(c){
+    var src = Core.SC[V.id].choices[c.i].a || {};
+    for(var k in src) if(src[k] > 0){ if(!sum[k]){ sum[k] = 0; n++; } sum[k] += src[k]; }
+  });
+  var keys = Object.keys(sum);
+  return keys.length === 1 ? keys[0] : null;
+}
+function showChoices(){
+  var fk = focusOf(); if(fk) showPortrait(fk, false); else showPortrait(null);
+  var box = $("choices"); box.innerHTML = '<div class="q">어떻게 할까</div>';
+  V.choices.forEach(function(c, n){
+    var b = document.createElement("button"); b.className = "cb"; b.style.animationDelay = (n*0.08)+"s";
+    var chip = c.tone ? '<span class="chip">'+c.tone+'</span>' : "";
+    b.innerHTML = chip + '<span></span>'; b.lastChild.textContent = c.t;
+    b.onclick = function(e){ e.stopPropagation(); pick(c.i); };
+    box.appendChild(b);
+  });
+  box.classList.add("on");
+}
+function pick(i){
+  $("choices").classList.remove("on");
+  var res = Core.choose(S, i);
+  var ups = Object.keys(res.up);
+  if(ups.length){ glow(ups[0]); }
+  var go = function(){ if(res.next) goScene(res.next); };
+  if(res.react && res.react.length) setTimeout(function(){ playLines(res.react, go); }, ups.length?700:0);
+  else go();
+}
+
+/* ---- 스틸(CG) ---- */
+function stillMeta(id){ for(var i=0;i<Core.STILLS.length;i++) if(Core.STILLS[i].id===id) return Core.STILLS[i]; }
+function showStill(st, done){
+  var cg = $("cg"), m = stillMeta(st.id), first = !store.still[st.id];
+  cg.innerHTML = '<img alt=""><div class="shade"></div><div class="bar"></div><div class="quote"></div><div class="tag"></div>';
+  cg.querySelector("img").src = IMG+st.id+".jpg";
+  cg.querySelector(".quote").textContent = st.cap;
+  cg.querySelector(".tag").textContent = (first?"스틸 해금 · ":"") + m.title + "  —  클릭하여 계속";
+  store.still[st.id] = 1; saveStore();
+  mode = "cg"; $("tb").classList.add("hide");
+  cg.classList.add("on");
+  cg.onclick = function(){ cg.classList.remove("on"); cg.onclick = null; mode = "wait"; if(first) toast("스틸이 도감에 저장되었어요"); setTimeout(done, 350); };
+}
+
+/* ---- 엔딩 ---- */
+function showEnding(id){
+  var E = ENDINGS[id]; var first = !store.end[id];
+  store.end[id] = 1; saveStore();
+  var el = $("end");
+  el.innerHTML = '<div class="no">ENDING '+E.no+'</div><h2>'+E.title+'</h2><div class="ty">'+E.type+(first?" · 처음 도달":"")+'</div>'+
+   '<div class="card"><h3>원작에서는</h3>'+E.orig+'</div>'+
+   '<div class="row"><button class="btn" id="e1">도감 보기</button><button class="btn" id="e2">원작 인물 도감</button><button class="btn big" id="e3">처음으로</button></div>';
+  el.classList.add("on"); mode = "end";
+  $("e1").onclick = function(){ openDex("still"); };
+  $("e2").onclick = function(){ openDex("orig"); };
+  $("e3").onclick = function(){ el.classList.remove("on"); toTitle(); };
+}
+
+/* ---- 도감/메뉴 패널 ---- */
+function ov(html){ var o = $("ov"); o.innerHTML = '<div class="in">'+html+'<p style="margin-top:28px"><button class="btn" id="ovx">닫기</button></p></div>'; o.classList.add("on"); $("ovx").onclick = function(){ o.classList.remove("on"); }; }
+function openDex(tab){
+  var h = '<h2>도감</h2><div class="sub">한 번 본 장면과 엔딩이 이곳에 남아요.</div><div class="tabs">'+
+   ['still:스틸','end:엔딩','orig:원작 인물'].map(function(s){ var p=s.split(":"); return '<button class="btn'+(p[0]===tab?' on':'')+'" data-t="'+p[0]+'">'+p[1]+'</button>'; }).join("")+'</div>';
+  if(tab === "still"){
+    var n = Object.keys(store.still).length;
+    h += '<div class="sub">스틸 '+n+' / '+Core.STILLS.length+'</div><div class="grid">';
+    Core.STILLS.forEach(function(s){
+      var got = store.still[s.id];
+      h += '<div class="gc"><div class="im" data-s="'+(got?s.id:"")+'">'+(got?'<img src="'+IMG+s.id+'.jpg" alt="">':'？')+'</div><div class="t">'+(got?s.title:'???')+'<small>'+(got?s.sub:NAMES_UI[s.who]+'의 스틸')+'</small></div></div>';
+    });
+    h += '</div>';
+  } else if(tab === "end"){
+    var m = Object.keys(store.end).length, tot = Object.keys(ENDINGS).length;
+    h += '<div class="sub">엔딩 '+m+' / '+tot+'</div><ul class="dex">';
+    Object.keys(ENDINGS).sort(function(a,b){ return ENDINGS[a].no-ENDINGS[b].no; }).forEach(function(k){
+      var E = ENDINGS[k], got = store.end[k];
+      h += '<li><b>'+E.no+'. '+(got?E.title:'???')+'</b><br>'+(got?E.type+' — '+E.sum:E.type)+'</li>';
+    });
+    h += '</ul>';
+  } else {
+    if(!Object.keys(store.end).length) h += '<div class="card">엔딩을 한 번 보면 열립니다.</div>';
+    else h += '<div class="card"><h3>이 이야기는</h3>'+ORIG_INTRO+'</div><ul class="dex">'+ORIG_DEX.map(function(d){ return '<li><b>'+d[0]+'</b><br>'+d[1]+'</li>'; }).join("")+'</ul>';
+  }
+  ov(h);
+  Array.prototype.forEach.call($("ov").querySelectorAll("[data-t]"), function(b){ b.onclick = function(){ openDex(b.getAttribute("data-t")); }; });
+  Array.prototype.forEach.call($("ov").querySelectorAll("[data-s]"), function(b){ var id = b.getAttribute("data-s"); if(id) b.onclick = function(){ var st = findStill(id); $("ov").classList.remove("on"); showStillOnly(id); }; });
+}
+function findStill(id){ return stillMeta(id); }
+function showStillOnly(id){
+  var cg = $("cg"); cg.innerHTML = '<img alt=""><div class="shade"></div><div class="bar"></div><div class="tag">'+stillMeta(id).title+'  —  클릭하여 닫기</div>';
+  cg.querySelector("img").src = IMG+id+".jpg"; cg.classList.add("on");
+  cg.onclick = function(){ cg.classList.remove("on"); cg.onclick = null; openDex("still"); };
+}
+function openRel(){
+  var h = '<h2>인연</h2><div class="sub">숫자는 없어요. 표정과 말투로만 느낄 수 있어요.</div>';
+  Core.KEYS.forEach(function(k){
+    var met = S.flag["met_"+k], saved = S.flag["saved_"+k], ren = REN[k];
+    var rtxt = !met ? "아직 만나지 못했다" : (saved ? "풀렸다" : ren.cur(S));
+    h += '<div class="rel"><img src="'+IMG+k+'.jpg" alt="" onerror="this.style.visibility=\'hidden\'"><div class="d"><b>'+ROLE[k]+'</b><br>'+
+      (met?'지금 · <i>'+TIERW[k][tierOf(k)]+'</i><br>':'')+'미련 · '+rtxt+'</div></div>';
+  });
+  ov(h);
+}
+function openLog(){
+  var h = '<h2>지난 대사</h2><div class="lg">'+logArr.map(function(p){
+    return '<p class="'+(p.kind==="status"?"st":"")+'">'+(p.name?'<b>'+(DISPNAME[p.name]||p.name)+'</b>':'')+esc(p.text)+'</p>';
+  }).join("")+'</div>';
+  ov(h);
+}
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function openMenu(){
+  var h = '<h2>메뉴</h2><div class="tabs"><button class="btn" id="m1">인연</button><button class="btn" id="m2">지난 대사</button><button class="btn" id="m3">도감</button><button class="btn" id="m4">글자 속도: '+(speedFast?"빠르게":"보통")+'</button><button class="btn" id="m5">처음으로</button></div>'+
+   '<div class="sub">게임 중간 저장은 없어요. 엔딩과 스틸만 도감에 남아요.</div>';
+  ov(h);
+  $("m1").onclick = openRel; $("m2").onclick = openLog; $("m3").onclick = function(){ openDex("still"); };
+  $("m4").onclick = function(){ speedFast = !speedFast; openMenu(); };
+  $("m5").onclick = function(){ if(confirm("처음으로 돌아갈까요? 지금까지의 진행은 사라져요.")){ $("ov").classList.remove("on"); toTitle(); } };
+}
+
+/* ---- 타이틀 ---- */
+function toTitle(){
+  mode = "title"; lastCh = null; curBg = null; S = Core.newState();
+  $("end").classList.remove("on"); $("cg").classList.remove("on"); $("choices").classList.remove("on");
+  $("tb").classList.add("hide"); showPortrait(null); setBg("title"); setDom(0); $("hud").classList.add("hide");
+  $("title").classList.add("on");
+}
+function startGame(){
+  $("title").classList.remove("on"); S = Core.newState(); logArr = []; lastCh = null;
+  goScene("p1");
+}
+function showHelp(){
+  ov('<h2>이 게임은</h2><div class="card">김만중의 고전소설 「구운몽」을 바탕으로 새로 쓴 창작 이야기입니다. 문장과 대사는 모두 새로 썼고, 인물 이름은 원작 인물을 변용한 가칭입니다.<br><br>화면을 클릭(또는 Space·Enter)하면 다음 대사가 나옵니다. 선택지의 말투에 따라 인물들의 마음이 달라지지만, 숫자는 보이지 않아요. 표정과 말로 느껴 보세요.<br><br>마음이 충분히 닿으면 새로운 스틸이 열리고, 도감에 모입니다.</div>');
+}
+
+/* ---- 초기화 ---- */
+document.addEventListener("DOMContentLoaded", function(){
+  $("menubtn").onclick = function(e){ e.stopPropagation(); if(mode!=="title") openMenu(); };
+  $("tb").onclick = function(e){ e.stopPropagation(); nextLine(); };
+  $("game").onclick = function(){ if(mode==="read") nextLine(); };
+  document.addEventListener("keydown", function(e){
+    if(e.key===" "||e.key==="Enter"||e.key==="ArrowRight"){ if(mode==="read"){ e.preventDefault(); nextLine(); } }
+    if(e.key==="Escape"){ $("ov").classList.remove("on"); }
+  });
+  $("tstart").onclick = startGame;
+  $("tdex").onclick = function(){ openDex("still"); };
+  $("thelp").onclick = showHelp;
+  toTitle();
+});
+window.__dbg = function(){ return {S:S,V:V}; };
+window.__t = {go:function(id,aff,flag){ S = Core.newState(); logArr=[]; if(aff) for(var k in aff) S.aff[k]=aff[k]; if(flag) for(var f in flag) S.flag[f]=flag[f]; $("title").classList.remove("on"); lastCh=V&&V.ch; goScene(id,true); }, skip:function(){ var n=0; while(mode==="read" && n<200){ nextLine(); nextLine(); n++; } }};
+})();
+
+
+</script>
+</body>
+</html>
